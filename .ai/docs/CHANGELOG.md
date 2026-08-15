@@ -2,6 +2,16 @@
 
 Dated record of features, changes, and fixes. Newest first.
 
+## [1.6.0] — 2026-08-15
+
+### Added
+- Agent Runtime Stack standard (`.ai/framework/AGENT-RUNTIME-STACK.md`): defines Two Lanes
+  (Lane A: CLI + short skills + Docker sandboxing for coding harnesses; Lane B: stateless
+  MCP 2026-07-28 + MRTR approval gates for customer-facing write tools) — 2026-08-15
+- `AGENT-GUIDE.md` §3.6: agent runtime, prompt-cache preservation, and sandbox rules — 2026-08-15
+- `DOC-RULES.md` & `README.md`: layout, doc rules, and feature list updated with the runtime standard — 2026-08-15
+- `.ai/framework/VERSION`: bumped to 1.6.0 — 2026-08-15
+
 ## [1.5.0] — 2026-07-23
 
 ### Added

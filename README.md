@@ -21,6 +21,7 @@ from minute one:
 - a **standard set of project docs** (context, goals, status, tasks, changelog,
   decisions, risks, stakeholders, data log),
 - a built-in **AEO / SEO standard** (shared eligibility bar with Glint blogs),
+- an **Agent Runtime standard** (Two Lanes: CLI/sandbox for internal coding vs stateless MCP/MRTR for customer tools),
 - one **onboarding flow** that discovers a project, plans, and (on your approval)
   wires everything in, and
 - **exact approval before writes** — sandbox + browser step-up; an MCP agent
@@ -93,6 +94,7 @@ Your `src/`, `apps/`, `packages/`, etc. live at the root alongside them.
 ├── .ai/                      ← all framework + project meta (kept out of code)
 │   ├── framework/              ← the reusable standard (edit-once source of truth)
 │   │   ├── AGENT-GUIDE.md        ← canonical instructions for ALL agents
+│   │   ├── AGENT-RUNTIME-STACK.md← two-lane agent runtime standard (CLI/sandbox vs MCP/MRTR)
 │   │   ├── ONBOARD.md            ← the adopt/scaffold/update flow (all agents)
 │   │   ├── sync.sh               ← installer/updater (mechanical half of /onboard)
 │   │   ├── DOC-RULES.md          ← which doc to write where

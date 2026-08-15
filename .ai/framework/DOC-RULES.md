@@ -22,6 +22,7 @@ match the row, don't create a new file.
 | Framework feedback (local log of gaps to file upstream) — **optional**, skipped in upstream-only mode (`.ai/FEEDBACK_UPSTREAM_ONLY`) | `.ai/docs/FRAMEWORK-FEEDBACK.md` |
 | Blog/PR content briefs from shipped user-facing features | `.ai/docs/CONTENT-PIPELINE.md` |
 | Design / implementation plans (optional, work-in-progress) | `.ai/docs/plans/` |
+| Agent runtime & tool architecture (Two Lanes standard) | `.ai/framework/AGENT-RUNTIME-STACK.md` |
 | Reusable CI adapter contracts / example workflows (framework) | `.ai/framework/templates/` (e.g. `github/indexnow.*`) |
 
 ## Rules

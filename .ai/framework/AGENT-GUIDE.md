@@ -117,6 +117,11 @@ Apply these to all code you write, regardless of language or framework.
 - Framework-native patterns over bespoke cleverness. Prefer composition.
 - Keep modules cohesive and loosely coupled; make dependencies flow inward.
 
+### 3.6 Agent runtime & tool architecture (Two Lanes standard)
+Any AI agent harnesses and tool integrations must follow [`.ai/framework/AGENT-RUNTIME-STACK.md`](.ai/framework/AGENT-RUNTIME-STACK.md):
+- **Lane A (Local/Internal Coding Harnesses):** Always isolate unattended coding agents inside a **Docker sandbox** (never on bare-metal host shells). Prefer **CLI + focused skills** over fat MCP tool schemas to protect prompt caching and avoid 4–32× token inflation. Maintain fresh sessions and `/clear` between tasks.
+- **Lane B (Customer-Facing Integration Tools):** Use **stateless MCP (spec 2026-07-28)** with clean HTTP header routing. Enforce **MRTR (`resultType: "input_required"`) approval gates** before any mutating write actions (e.g. sending emails, posting invoices, modifying records).
+
 ---
 
 ## 4. Documentation rules (mandatory)
