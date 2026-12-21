@@ -30,3 +30,7 @@ build/
 
 # Claude Code per-machine settings (keep settings.json shared, ignore the local one)
 .claude/settings.local.json
+.mcp.json
+mcp.json
+.grok
+.cursor

@@ -36,13 +36,14 @@ the Glint AEO skill path instead of re-building twins in OpenStart examples.
 2. Summarize the stack, analytics, SEO, business, and constraints.
 3. Audit crawlability, indexability, canonical logic, schema, page experience, and text accessibility.
 4. Separate Google AI visibility from broader AEO.
-5. Recommend llms.txt and markdown twins only when the stack and goals justify them.
-6. Use **stack-native** twin routes; preferred headers §8.4.3; no third-party AEO product requirement.
-7. Edge content negotiation only after **explicit human approval**.
-8. Do not invent schema, FAQs, prices, or claims.
-9. Do not recommend Google Indexing API for BlogPosting/general pages.
-10. Show diffs/snippets before finalizing major changes.
-11. Document changes in AEO-CHANGES.md.
+5. Enforce flat canonical XML sitemaps (§8.2): strictly 1 index level (`sitemap.xml` → leaf `<urlset>` → canonical HTML URL; zero nested `<sitemapindex>`), no `.md` twins, no pagination/tag/draft bloat, truthful `<lastmod>`.
+6. Recommend llms.txt and markdown twins only when the stack and goals justify them; discover twins via HTML `<link rel="alternate" type="text/markdown">`, `llms.txt`, and optional `/sitemap.md` (never SEO XML sitemaps).
+7. Use **stack-native** twin routes; preferred headers §8.4.3 (enforced via `_headers` or edge proxy on static/mounted hosts); no third-party AEO product requirement.
+8. Edge content negotiation only after **explicit human approval**.
+9. Do not invent schema, FAQs, prices, or claims.
+10. Do not recommend Google Indexing API for BlogPosting/general pages.
+11. Show diffs/snippets before finalizing major changes.
+12. Document changes in AEO-CHANGES.md.
 
 ## Required output order
 1. Discovery summary.

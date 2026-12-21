@@ -11,8 +11,9 @@
 - Do not change production SEO behavior without approval.
 - Run lint/tests when code changes are made.
 - Preserve canonical URLs unless a change is requested.
+- XML sitemaps (§8.2): strictly 1 index level deep (`sitemap.xml` `<sitemapindex>` → leaf `<urlset>` → canonical HTML URL; zero nested `<sitemapindex>`), canonical HTML only (no `.md` twins, pagination, thin `/tag/*`, or drafts), truthful `<lastmod>`.
 - Keep schema truthful and visible-content aligned.
-- Markdown twins: stack-native only; preferred headers §8.4.3; wire discovery trio.
+- Markdown twins: stack-native only; preferred headers §8.4.3 (enforced on static/mounted hosts via `_headers` or edge proxy); discover via HTML alternate link, `llms.txt`, and optional `/sitemap.md` — never SEO XML sitemaps.
 - Edge content negotiation: **human approval required** before Workers/middleware.
 - Do not recommend Google Indexing API for BlogPosting / general pages (§8.4.7).
 - For IndexNow: submit only after deploy completion for this revision; durable

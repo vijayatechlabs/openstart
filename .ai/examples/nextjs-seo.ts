@@ -256,3 +256,52 @@ export function articleOpenGraph(meta: {
     ...(meta.section && { section: meta.section }),
   };
 }
+
+/**
+ * Standard Open Graph + Twitter metadata builder for Next.js App Router (AEO §8.6).
+ * Guarantees absolute image URLs, 1200x630 dimensions, and summary_large_image card.
+ */
+export function openGraphMetadata(options: {
+  title: string;
+  description: string;
+  path?: string;
+  image?: string; // Relative '/og-image.png' or full URL
+  siteName?: string;
+  twitterHandle?: string;
+}) {
+  const imageUrl = abs(options.image ?? '/og-image.png');
+  const canonicalUrl = abs(options.path ?? '/');
+
+  return {
+    title: options.title,
+    description: options.description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: options.title,
+      description: options.description,
+      url: canonicalUrl,
+      siteName: options.siteName ?? 'Site',
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: options.title,
+        },
+      ],
+      type: 'website' as const,
+    },
+    twitter: {
+      card: 'summary_large_image' as const,
+      title: options.title,
+      description: options.description,
+      images: [imageUrl],
+      ...(options.twitterHandle && {
+        site: options.twitterHandle.startsWith('@') ? options.twitterHandle : `@${options.twitterHandle}`,
+        creator: options.twitterHandle.startsWith('@') ? options.twitterHandle : `@${options.twitterHandle}`,
+      }),
+    },
+  };
+}

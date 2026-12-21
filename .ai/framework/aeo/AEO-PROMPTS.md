@@ -37,13 +37,12 @@ Rules:
 - keep schema truthful; no Google Indexing API for BlogPosting (§8.4.7)
 - on filtered listing pages (query-param or path-segment), drive H1, answer-first
   intro, and metadata from one source of truth (§7.1)
-- if you add markdown twins, wire all three discovery surfaces (HTML alternate
-  link, sitemap.xml at lower priority, llms.txt) per §8.4.1; alternate href must
-  match the actual twin route shape (suffix `/md` vs prefix `/md/directory/...`)
+- keep XML sitemaps strictly 1 index level deep (`sitemap.xml` → leaf `<urlset>` → canonical HTML URL; zero nested `<sitemapindex>`), canonical HTML only (no `.md` twins, pagination, thin `/tag/*`, or drafts), with truthful `<lastmod>` (§8.2)
+- if you add markdown twins, wire HTML alternate link, `llms.txt`, and optional `/sitemap.md` per §8.4.1 (**never** SEO XML sitemaps); alternate href must match the actual twin route shape (suffix `/md` vs prefix `/md/directory/...`)
 - on Next.js App Router, never suffix `/md` after a catch-all — `[[...segments]]/md`
   won't build; use `/md/directory/[[...segments]]` for directory twins and
   `/provider/[slug]/md` for single dynamic segments (§8.4.2)
-- for IndexNow, enforce post-deployment triggers with durable cursors, support root vs path-scoped keys, use delta-based URL selection (HTML + twin), and handle 200/202/429 status codes. Avoid overclaiming ranking or LLM training ingestion.
+- for IndexNow, enforce post-deployment triggers with durable cursors, support root vs path-scoped keys, submit canonical HTML URL deltas by default, and handle 200/202/429 status codes. Avoid overclaiming ranking or LLM training ingestion.
 - document work in `.ai/docs/AEO-CHANGES.md`
 After changes, provide a verification checklist.
 

@@ -358,13 +358,14 @@ Decision guide before allowing:
 See `.ai/examples/nextjs-robots.ts` for App Router `robots.ts` (includes retrieval vs training split comments).
 
 ### 8.2 sitemap standard
-The agent must:
-- ensure sitemap.xml lists canonical URLs,
-- exclude junk pages,
-- ensure freshness/update logic — prefer `<lastmod>` from content
-  `updatedAt ?? publishedAt` (or last meaningful deploy) on priority URLs,
-- include markdown twin URLs at **lower priority** when twins exist (§8.4.1),
-- consider image/video sitemap support when relevant.
+The agent must enforce these non-negotiable sitemap invariants:
+- **Strictly 1 index level (zero sub-indexing):** A root `sitemap.xml` (`<sitemapindex>`) may ONLY point directly to leaf `<urlset>` sitemaps (`sitemap.xml` → leaf `<urlset>` → canonical HTML URL). **Never** nest a `<sitemapindex>` inside another `<sitemapindex>` — Google Search Console rejects nested sitemap indexes.
+- **Canonical HTML URLs only:** Include only indexable, canonical HTML URLs (matching exact host and trailing-slash policy) with zero duplicates across child sitemaps. **Do NOT include `.md` twins in SEO XML sitemaps** — Google ignores `<priority>`, and listing URLs whose responses emit `Link: <html-canonical>; rel="canonical"` creates canonical conflicts and pollutes IndexNow queues. Discover `.md` twins via HTML `<link rel="alternate" type="text/markdown">`, `/llms.txt`, and optional `/sitemap.md` (§8.4.1).
+- **Exclude crawl-budget bloat:** Never list pagination (`/blog/2/`), thin tag archives (`/tag/*`), drafts, redirects, or `noindex` pages in XML sitemaps. Pair removal with `<meta name="robots" content="noindex, follow">` on paginated/thin archive pages while keeping analytics active on non-draft human visits.
+- **Path-scoped multi-silo splits:** When splitting by market or surface (e.g., Global vs. regional, landing pages vs. blogs), place each leaf `<urlset>` inside its URL prefix where supported (e.g., `/sitemap-global.xml`, `/in/sitemap.xml`, `/blog/sitemap.xml`, `/in/blog/sitemap.xml`) so URL-prefix Search Console properties can submit them directly.
+- **Truthful `<lastmod>`:** Emit accurate `YYYY-MM-DD` `<lastmod>` from content `updatedAt ?? publishedAt` or explicit per-route dates (shallow-clone safe — avoid `git log` on CI shallow clones and avoid stamping unchanged static pages with build date every deploy). Omit `<lastmod>` on independently deployed child sitemaps inside root `sitemap.xml`.
+- **Automated build gate:** Prefer a `postbuild` sitemap verifier that fails builds on nested `<sitemapindex>`, `.md` URLs in XML sitemaps, missing `<lastmod>`, duplicates, or pagination/tag leakage.
+- Consider image/video sitemap support when relevant.
 
 ### 8.3 schema standard
 The agent must:
@@ -404,9 +405,9 @@ Only recommend twins when:
 If twins are not justified, implement the rest of the framework without forcing them.
 
 #### 8.4.1 Markdown twin discovery (when twins exist)
-A markdown twin only helps if crawlers can find it. When twins are implemented, the
-agent must wire up all three discovery surfaces — listing a twin in `llms.txt` alone
-is not enough:
+A markdown twin only helps if crawlers can find it — without polluting SEO XML
+sitemaps. When twins are implemented, wire these discovery surfaces (do **not**
+list `.md` twins inside SEO XML `<urlset>` sitemaps; see §8.2):
 
 1. **HTML alternate link** — every HTML page that has a twin must expose it:
    ```html
@@ -442,10 +443,11 @@ is not enough:
      };
    }
    ```
-2. **sitemap.xml** — include twin URLs at a **lower priority** than their HTML
-   counterparts so they are discoverable without competing with the canonical page
-   (e.g. HTML `priority: 1.0`, twin `priority: 0.5`; omit `changefreq` on twins if unsure).
-3. **llms.txt** — cross-reference the twins so AI-first crawlers find them directly.
+2. **`llms.txt` (and optional `llms-full.txt`)** — cross-reference the twins so
+   AI-first crawlers discover them directly.
+3. **`/sitemap.md` (optional LLM-readable Markdown sitemap)** — pair each canonical
+   HTML URL with its `.md` twin URL in a dedicated Markdown index, keeping SEO XML
+   sitemaps strictly canonical HTML only.
 
 #### 8.4.2 Next.js App Router routing constraint for twins
 Next.js rejects a catch-all that is **not the last URL segment**, so twin routes
@@ -458,8 +460,8 @@ build — the `/md` suffix cannot follow an optional or required catch-all.
   `app/md/directory/[[...segments]]/route.ts` serves `/md/directory/foo/bar`
   instead of the invalid `/directory/foo/bar/md`. ✅
 
-Keep the twin URL shape consistent with whatever the alternate link, sitemap, and
-llms.txt advertise.
+Keep the twin URL shape consistent across HTML alternate links, `llms.txt`, and
+`/sitemap.md`.
 
 #### 8.4.3 Twin canonical/indexing policy and headers
 To prevent twin markdown from competing with primary HTML in search engines:
@@ -467,8 +469,13 @@ To prevent twin markdown from competing with primary HTML in search engines:
   (HTTP header or equivalent) pointing at the HTML page.
 - **Recommended:** `X-Robots-Tag` containing `noindex` when twins are for AI
   retrieval only (not a second indexable page).
-- Maintain identical twin URL shapes across alternate links, sitemap, `llms.txt`,
-  and IndexNow submissions.
+- **Mounted / static hosts:** Prerendered `.md` routes drop runtime `Response`
+  headers — enforce `Link: <html-canonical>; rel="canonical"` and
+  `Content-Disposition: inline` via host `_headers` or edge proxy/middleware
+  (prefer edge/middleware when twin count approaches static `_headers` rule caps
+  such as Cloudflare Pages' 100-rule limit).
+- Maintain identical twin URL shapes across HTML alternate links, `llms.txt`, and
+  `/sitemap.md`.
 
 ##### Preferred twin response headers (align with Glint)
 
@@ -491,10 +498,10 @@ download unknown MIME types less often). Keep HTML alternate
 
 | Practice | Status in framework |
 |----------|---------------------|
-| All public twins in sitemap (lower priority) | **Required** when twins exist |
-| Preferred header set above | **Recommended** |
-| Host `_headers` / `vercel.json` / Nginx for twin MIME (prerender may drop route headers) | **Recommended** on static hosts |
-| IndexNow HTML+twin post-deploy | **Recommended** for Bing-family discovery speed |
+| Keep `.md` twins **out** of SEO XML sitemaps; discover via HTML alternate + `llms.txt` + `/sitemap.md` | **Required** when twins exist (§8.2 / §8.4.1) |
+| Preferred header set above (`Link: rel="canonical"` + `Content-Disposition: inline`) | **Recommended** (canonical `Link` is **minimum**) |
+| Host `_headers` / edge proxy / `vercel.json` / Nginx for twin MIME + canonical `Link` (prerender drops route headers) | **Required** on static hosts |
+| IndexNow canonical HTML URLs post-deploy | **Recommended** for Bing-family discovery speed |
 | Expect assistant fetch lag | **Document** — not a deploy-day pass/fail |
 | “IndexNow causes ChatGPT/training” | **Forbidden claim** — receipt only |
 
@@ -570,7 +577,7 @@ When determining which URLs to submit to IndexNow, apply these strategies:
 
 #### 8.5.4 Submission and error handling
 - **Batching:** Group URLs into batches of no more than **10,000** per request.
-- **Twins:** When twin markdown routes exist, submit both the HTML URL and the twin URL on creation/update, and submit both on deletion.
+- **Canonical URLs only (default):** Submit canonical HTML URLs on creation, update, and deletion so IndexNow matches XML sitemaps and does not push non-canonical `.md` twin files. (Pairing `.md` twins is opt-in only if a project explicitly chooses to index twin routes.)
 - **Concurrency & Backoff:** Implement concurrency protection. Honor the `Retry-After` HTTP header if the engine returns a 429 status code.
 - **Response handling:**
   - **200 OK** and **202 Accepted** must both be handled as successful receipts (where 202 means key validation or crawl queuing is pending). Do not treat 202 as a failure.
@@ -578,6 +585,57 @@ When determining which URLs to submit to IndexNow, apply these strategies:
 
 #### 8.5.5 Explicit non-claims (copy verbatim in agent summaries)
 > IndexNow notifies participating engines that URLs changed. A 200 or 202 response means the request was **received** (202: key validation may still be pending). It does **not** mean the URL was crawled, indexed, ranked, or made available inside any AI assistant. Sitemap discovery, robots policy, content quality, and engine-side systems remain separate.
+
+### 8.6 Open Graph & Social Link Preview Standard
+
+Social networks (X/Twitter, LinkedIn, Facebook), messaging apps (Slack, WhatsApp, iMessage, Discord), and AI search scrapers generate rich link previews using Open Graph and Twitter Card metadata. Broken previews harm click-through rates, brand authority, and E-E-A-T perception.
+
+#### 8.6.1 Absolute URL Mandate (Non-Negotiable)
+- `og:image` and `twitter:image` **MUST ALWAYS be absolute URLs** (`https://domain.com/og-image.png`).
+- Social crawlers (`Twitterbot`, `LinkedInBot`, `facebookexternalhit`) do **not** resolve relative paths like `/og-image.png` or `/logo.png`. Emitting a relative path causes a broken placeholder thumbnail.
+- Base layout / head components must normalize all image props against the canonical origin:
+  ```ts
+  const ogImageUrl = image.startsWith('http://') || image.startsWith('https://')
+    ? image
+    : new URL(image, canonicalOrigin).href;
+  ```
+
+#### 8.6.2 Image Dimensions & Aspect Ratio
+- **Standard Share Card (Default):** 1.91:1 aspect ratio, **1200 × 630 px** (min 600 × 315 px).
+- **Format:** PNG or WebP/JPEG under 5MB.
+- **Card Type:** Set `<meta name="twitter:card" content="summary_large_image" />`.
+- Every scaffolded project must ship with a baseline `public/og-image.png` (or `public/media/og-default.png`) crafted at 1200 × 630 px. Never default `og:image` to a square favicon or uncomposed raw logo.
+
+#### 8.6.3 Complete Meta Tag Suite
+Every production page must emit the complete tag set:
+```html
+<meta property="og:site_name" content="Brand Name" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://domain.com/page" />
+<meta property="og:title" content="Page Title" />
+<meta property="og:description" content="Page Description" />
+<meta property="og:image" content="https://domain.com/og-image.png" />
+<meta property="og:image:secure_url" content="https://domain.com/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:alt" content="Page Title" />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@brandhandle" />
+<meta name="twitter:creator" content="@brandhandle" />
+<meta name="twitter:title" content="Page Title" />
+<meta name="twitter:description" content="Page Description" />
+<meta name="twitter:image" content="https://domain.com/og-image.png" />
+<meta name="twitter:image:alt" content="Page Title" />
+```
+
+#### 8.6.4 Social Bot Caching & Cache-Busting
+- Crawlers cache metadata aggressively upon first scrape.
+- To verify or bust cache:
+  1. Inspect via [OpenGraph.xyz](https://www.opengraph.xyz), [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/), or [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/).
+  2. For immediate testing on X/Twitter, append a dummy query parameter (e.g. `https://domain.com/?v=1`) to force a fresh scrape.
 
 ---
 
@@ -701,7 +759,8 @@ Rules:
 - use preferred twin headers (§8.4.3); stack-native routes only
 - keep schema truthful
 - on filtered listing pages, drive H1, answer-first intro, and metadata from one source of truth (§7.1)
-- if you add markdown twins, wire all three discovery surfaces (HTML alternate link, sitemap.xml at lower priority, llms.txt) per §8.4.1; alternate href must match the actual twin route shape
+- keep XML sitemaps strictly 1 index level deep (`sitemap.xml` → leaf `<urlset>` → canonical HTML URL; zero nested `<sitemapindex>`), canonical HTML only (no `.md` twins, no pagination, no `/tag/*`, no drafts), with truthful `<lastmod>` (§8.2)
+- if you add markdown twins, wire HTML `<link rel="alternate" type="text/markdown">`, `llms.txt`, and optional `/sitemap.md` (§8.4.1) — never SEO XML sitemaps; alternate href must match the actual twin route shape
 - on Next.js App Router, never suffix /md after a catch-all — use /md/directory/[[...segments]] for directory twins (§8.4.2)
 - if this is a Glint blog, follow Glint upgrade docs instead of re-implementing twins
 - document every important change in .ai/docs/AEO-CHANGES.md
@@ -737,7 +796,7 @@ Before calling a project complete, the agent must confirm:
 ### SEO / Google eligibility
 - [ ] Priority pages return 200 and are indexable.
 - [ ] Googlebot is not accidentally blocked.
-- [ ] sitemap.xml exists and is correct.
+- [ ] sitemap.xml exists, is strictly 1 index level deep (zero nested `<sitemapindex>`), lists canonical HTML URLs only (zero `.md` twins, pagination, thin `/tag/*`, or drafts), and uses truthful `<lastmod>` (§8.2).
 - [ ] canonical logic is correct.
 - [ ] visible main content is accessible as text.
 - [ ] on filtered listing pages (query-param or path-segment), the visible H1 and answer-first intro match the per-filter metadata, not a generic title (see §7.1).
@@ -751,17 +810,16 @@ Before calling a project complete, the agent must confirm:
 - [ ] llms-full.txt considered (optional) or intentionally skipped — §8.4.5.
 - [ ] robots.txt AI crawler policy reviewed (owner decision).
 - [ ] markdown twins created or intentionally skipped.
-- [ ] twin discovery wired where twins exist (HTML `alternates.types` link + sitemap.xml at lower priority + llms.txt) — see §8.4.1.
-- [ ] twin preferred headers + duplicate policy (canonical Link, noindex policy) — §8.4.3; static-host headers if needed.
+- [ ] twin discovery wired where twins exist (HTML `alternates.types` link + `llms.txt` + optional `/sitemap.md`; **never** in SEO XML sitemaps) — see §8.2 & §8.4.1.
+- [ ] twin preferred headers + duplicate policy (canonical Link, noindex policy) — §8.4.3; static-host `_headers` or edge proxy headers enforced (including mounted blogs).
 - [ ] edge content negotiation approved by human **or** intentionally skipped — §8.4.4.
 - [ ] Google Indexing API **not** used for BlogPosting/general pages — §8.4.7.
-- [ ] sitemap lastmod considered on priority URLs — §8.2.
 - [ ] If Glint blog: blog AEO via Glint docs; site/app via OpenStart.
 - [ ] IndexNow integrated or intentionally skipped — see §8.5:
   - [ ] valid key + live key file; keyLocation matches submitted URL prefixes (root or path-scoped).
   - [ ] submit runs only after deploy completion signal for this revision.
   - [ ] URL delta uses durable cursor (adds + updates + deletes); no auto full historic on first enable.
-  - [ ] 200/202 treated as receipt; 429 backoff; batches ≤ 10_000; twins paired when present.
+  - [ ] 200/202 treated as receipt; 429 backoff; batches ≤ 10_000; canonical HTML URLs only by default.
 - [ ] answer-first improvements proposed.
 - [ ] FAQ/comparison structure proposed where helpful.
 

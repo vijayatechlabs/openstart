@@ -89,6 +89,7 @@ Apply these to all code you write, regardless of language or framework.
   (contrast, focus states, keyboard nav, alt text).
 - Budget for Core Web Vitals (LCP, INP, CLS): lazy-load below the fold, size and
   compress images (responsive `srcset`, modern formats), avoid layout shift.
+- Open Graph & Twitter Cards: all pages must emit absolute `og:image` and `twitter:image` URLs, a 1200×630 share card, and canonical `og:url` (§8.6).
 - Progressive enhancement: core content and navigation work without JS where
   feasible; JS enriches rather than gates.
 - Respect users: no intrusive interstitials; honor reduced-motion preferences.
@@ -230,7 +231,15 @@ Key rules from that standard:
   experience) **before** advanced AEO tactics like llms.txt or markdown twins.
 - Never invent schema, FAQs, prices, reviews, or claims — keep structured data
   truthful and aligned with visible content.
-- Markdown twins: stack-native; preferred headers §8.4.3; edge negotiation only
+- Sitemaps (§8.2): strictly 1 index level deep (`sitemap.xml` → leaf `<urlset>` →
+  canonical HTML URL; **never** nest `<sitemapindex>` under Level 2), canonical HTML
+  URLs only (no `.md` twins, pagination, thin `/tag/*`, or drafts), truthful `<lastmod>`,
+  and a `postbuild` verifier where supported.
+- Open Graph & social previews (§8.6): `og:image` and `twitter:image` must be absolute
+  URLs; ship a 1200×630 share card; never emit raw relative paths.
+- Markdown twins: stack-native; preferred headers §8.4.3 (canonical `Link` enforced via
+  `_headers` or edge proxy on static/mounted hosts); discover via HTML alternate link,
+  `llms.txt`, and optional `/sitemap.md` (never SEO XML sitemaps); edge negotiation only
   with human approval. No third-party AEO product requirement.
 - Do not recommend Google Indexing API for BlogPosting/general pages (§8.4.7).
 - IndexNow (§8.5): notify only after deploy is live for this revision; use a durable
@@ -361,7 +370,10 @@ A change isn't finished when the code works — it's finished when it's **verifi
 and recorded**. After any meaningful change, run this ritual before calling it done:
 
 1. **Verify.** Run the project's build, tests, linter, and type-checker — the exact
-   commands are in `.ai/docs/STACK.md`. Don't claim it works if you haven't run it.
+   commands are in `.ai/docs/STACK.md`. For new or modified pages, verify Open Graph /
+   Twitter preview tags emit absolute URLs and XML sitemaps remain strictly 1 index
+   level deep with canonical HTML URLs only (§8.2). Don't claim it works if you haven't
+   run it.
 2. **Security-scan the diff.** Check for injection, leaked secrets, broken authz,
    unsafe input handling (per §3.1 and the §9 guardrails). In Claude Code, use
    `/security-review`.

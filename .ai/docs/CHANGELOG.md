@@ -2,6 +2,24 @@
 
 Dated record of features, changes, and fixes. Newest first.
 
+## [1.8.0] — 2026-12-21
+
+### Changed
+- **Sitemap & Markdown Twin Standard Hardening (AEO §8.2, §8.4.1, §8.4.3, §8.5.4):**
+  - Enforced the **strictly 1-level sitemap index invariant** (`sitemap.xml` `<sitemapindex>` → leaf `<urlset>` → canonical HTML URL; zero nested `<sitemapindex>` at Level 2+). — 2026-12-21
+  - Removed `.md` twins from SEO XML sitemaps (Google ignores `<priority>` and flags canonical-Link sitemap URLs as conflicts) and defaulted IndexNow to canonical HTML URLs; standardized twin discovery on HTML `<link rel="alternate" type="text/markdown">`, `/llms.txt`, and optional `/sitemap.md`, with canonical `Link` + `Content-Disposition: inline` enforced on static/mounted hosts via `_headers` or edge proxy. — 2026-12-21
+  - Codified truthful shallow-clone-safe `<lastmod>`, pagination/tag/draft exclusion (`noindex, follow` preserving analytics on non-draft visits), path-scoped multi-silo sitemaps, and `postbuild` sitemap invariant verification across `AEO-FRAMEWORK.md`, `AEO-CHECKLIST.md`, `AEO-PROMPTS.md`, `AEO-AGENTS.md`, `AGENT-GUIDE.md`, and `.claude/skills/aeo-framework/SKILL.md`. — 2026-12-21
+- `.ai/framework/VERSION`: bumped to `1.8.0` — 2026-12-21
+
+## [1.7.0] — 2026-08-25
+
+### Added
+- Open Graph & Social Link Preview Standard (AEO §8.6): absolute URL mandate for `og:image`/`twitter:image`, 1200×630 default share card standard, complete meta tag suite, and bot crawler caching/cache-busting guidance — 2026-08-25
+- `AEO-CHECKLIST.md`: Open Graph & Twitter Card validation items — 2026-08-25
+- `AGENT-GUIDE.md`: §3.2, §6, and §10 Definition of Done updated with social link preview verification — 2026-08-25
+- `nextjs-seo.ts`: `openGraphMetadata` helper for Next.js App Router — 2026-08-25
+- `.ai/framework/VERSION`: bumped to 1.7.0 — 2026-08-25
+
 ## [1.6.0] — 2026-08-15
 
 ### Added

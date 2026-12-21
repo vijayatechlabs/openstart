@@ -13,14 +13,15 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
 ## SEO / Google eligibility
 - [ ] Priority pages return 200 and are indexable.
 - [ ] Googlebot is not accidentally blocked.
-- [ ] sitemap.xml exists and is correct.
-- [ ] sitemap lastmod considered on priority URLs (§8.2).
+- [ ] sitemap.xml exists, is strictly 1 index level deep (zero nested `<sitemapindex>`), lists canonical HTML URLs only (zero `.md` twins, pagination, thin `/tag/*`, or drafts), and emits truthful `<lastmod>` (§8.2).
+- [ ] postbuild sitemap invariant check wired to prevent regressions where supported (§8.2).
 - [ ] canonical logic is correct.
 - [ ] visible main content is accessible as text.
 - [ ] Money pages: answer-first intro (~100 words) — §2.4
 - [ ] on filtered listing pages (query-param or path-segment), the visible H1 and answer-first intro match the per-filter metadata (not a generic title).
 - [ ] page experience issues on key pages were reviewed.
 - [ ] structured data matches visible content; Organization sameAs when real
+- [ ] Open Graph & Twitter Card: `og:image` and `twitter:image` are absolute URLs (`https://...`), 1200×630 share card asset exists, `twitter:card` is `summary_large_image`, `og:url` is absolute canonical (§8.6).
 - [ ] article-like pages: article meta / Article JSON-LD only when truthful (§8.4.6).
 - [ ] preview-control policy was reviewed intentionally.
 - [ ] Search Console setup was checked or requested.
@@ -32,9 +33,9 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
 - [ ] llms-full.txt considered (optional size-guarded full feed) or skipped (§8.4.5).
 - [ ] robots.txt AI crawler policy reviewed with owner.
 - [ ] markdown twins created or intentionally skipped.
-- [ ] twin discovery wired where twins exist (HTML alternate + sitemap lower priority + llms.txt) — §8.4.1.
+- [ ] twin discovery wired where twins exist (HTML alternate + `llms.txt` + optional `/sitemap.md`; **not** in SEO XML sitemaps) — §8.2 & §8.4.1.
 - [ ] twin preferred headers (`text/markdown` + AEO set) and duplicate policy (canonical Link / noindex) — §8.4.3.
-- [ ] static-host header rules considered if prerender drops Response headers.
+- [ ] static-host `_headers` or edge proxy rules enforce twin canonical `Link` + MIME when prerender drops Response headers.
 - [ ] edge content negotiation human-approved **or** intentionally skipped — §8.4.4.
 - [ ] If this is a **Glint blog**: use Glint `docs/AEO.md` / `docs/UPGRADE.md` (do not re-build blog engine).
 - [ ] If **app + Glint blog**: site via OpenStart; blog via Glint; content handoff for product→post sync.
@@ -43,8 +44,7 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
   - [ ] Mounted sites: root key on parent domain or scoped key under mount.
   - [ ] Submit runs only after deploy completion signal for this revision.
   - [ ] Delta uses durable cursor (adds + updates + deletes); no auto full historic on first enable.
-  - [ ] 200/202 as receipt; 429 backoff; batches ≤ 10,000; host-matched URLs only.
-  - [ ] Twins: HTML + twin on add/update; both on delete when twins exist.
+  - [ ] 200/202 as receipt; 429 backoff; batches ≤ 10,000; host-matched canonical HTML URLs only by default.
 - [ ] answer-first improvements proposed.
 - [ ] FAQ/comparison structure proposed where helpful.
 
