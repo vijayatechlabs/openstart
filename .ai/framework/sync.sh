@@ -5,9 +5,18 @@
 # at any stage. It only edits the working tree; it never commits — review the
 # git diff and commit yourself.
 #
-#   bash .ai/framework/sync.sh                 # update an onboarded project
-#   bash .ai/framework/sync.sh --dry-run       # preview actions, write nothing
-#   FRAMEWORK_REF=v1.0.0 bash .ai/framework/sync.sh   # pin to a release
+#   bash .ai/framework/sync.sh                                  # update an onboarded project
+#   bash .ai/framework/sync.sh --dry-run                        # preview actions, write nothing
+#   bash .ai/framework/sync.sh --extra-stubs=grok,cursor,copilot # also install optional agent stubs
+#   bash .ai/framework/sync.sh --extra-stubs=all                # install all optional agent stubs
+#   OPENSTART_EXTRA_STUBS=grok bash .ai/framework/sync.sh       # env alternative to --extra-stubs
+#   FRAMEWORK_REF=v1.9.0 bash .ai/framework/sync.sh             # pin to a release
+#
+# Optional extra stubs (additive redirects to .ai/framework/AGENT-GUIDE.md):
+#   grok     → GROK.md
+#   cursor   → .cursor/rules/openstart.mdc  (Cursor/Composer already reads AGENTS.md)
+#   copilot  → .github/copilot-instructions.md
+#   all      → grok,cursor,copilot
 #
 # Brownfield bootstrap (project has no .ai/framework yet):
 #   git clone --depth 1 https://github.com/vijayatechlabs/openstart.git /tmp/os
@@ -18,27 +27,83 @@
 #   - Framework-owned (.ai/framework, .claude/commands|skills, agent stubs) are
 #     the standard → overwritten/updated.
 #   - Project-owned (.ai/docs/*, your code) → created only if missing, never
-#     clobbered. A root stub with real custom content is preserved, not replaced.
+#     clobbered. A stub with real custom content is preserved, not replaced.
 #
 set -euo pipefail
 
 REPO="${FRAMEWORK_REPO:-https://github.com/vijayatechlabs/openstart.git}"
 REF="${FRAMEWORK_REF:-main}"
 DRY=0
+EXTRA_STUBS_RAW="${OPENSTART_EXTRA_STUBS:-}"
+CLI_EXTRA_SET=0
 STUB_MARKER=".ai/framework/AGENT-GUIDE.md"   # present in every OpenStart stub
-
-for arg in "$@"; do
-  case "$arg" in
-    --dry-run|--plan) DRY=1 ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $arg (use --dry-run)"; exit 2 ;;
-  esac
-done
 
 say()  { printf '%s\n' "$*"; }
 act()  { # act <TAG> <path> <reason>
   printf '  %-9s %-34s %s\n' "$1" "$2" "${3:-}"
 }
+
+append_extra_stubs() {
+  local val="$1"
+  if [ "$CLI_EXTRA_SET" -eq 0 ]; then
+    EXTRA_STUBS_RAW="$val"
+    CLI_EXTRA_SET=1
+  else
+    EXTRA_STUBS_RAW="${EXTRA_STUBS_RAW},${val}"
+  fi
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run|--plan) DRY=1 ;;
+    --extra-stubs=*)
+      append_extra_stubs "${1#--extra-stubs=}"
+      ;;
+    --extra-stubs)
+      shift
+      if [ $# -eq 0 ]; then
+        echo "Missing value for --extra-stubs (use: grok, cursor, copilot, or all)" >&2
+        exit 2
+      fi
+      append_extra_stubs "$1"
+      ;;
+    -h|--help)
+      awk '/^set -euo pipefail/{exit} /^#/{sub(/^# ?/,""); print}' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1 (use --dry-run or --extra-stubs=grok,cursor,copilot|all)" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+# ---- Parse & validate optional extra stubs -----------------------------------
+WANT_GROK=0
+WANT_CURSOR=0
+WANT_COPILOT=0
+
+if [ -n "$EXTRA_STUBS_RAW" ]; then
+  OLD_IFS="$IFS"
+  IFS=','
+  for raw_item in $EXTRA_STUBS_RAW; do
+    item="$(printf '%s' "$raw_item" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+    [ -z "$item" ] && continue
+    case "$item" in
+      grok)    WANT_GROK=1 ;;
+      cursor)  WANT_CURSOR=1 ;;
+      copilot) WANT_COPILOT=1 ;;
+      all)     WANT_GROK=1; WANT_CURSOR=1; WANT_COPILOT=1 ;;
+      *)
+        IFS="$OLD_IFS"
+        echo "Unknown extra stub: '$raw_item' (valid: grok, cursor, copilot, all)" >&2
+        exit 2
+        ;;
+    esac
+  done
+  IFS="$OLD_IFS"
+fi
 
 # ---- Detect project state (informational; file rules are identical) ----------
 if [ -d ".ai/framework" ]; then
@@ -51,7 +116,9 @@ else
 fi
 
 # ---- Safety net: everything is recoverable only if it's in git ---------------
+IN_GIT=0
 if git rev-parse --git-dir >/dev/null 2>&1; then
+  IN_GIT=1
   if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then
     say "⚠  Working tree is dirty. Recommended: commit/stash first so this run is"
     say "   easy to review and revert. Continuing (git is your undo)."
@@ -59,6 +126,40 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
 else
   say "⚠  Not a git repository — there is no safety net. Commit/back up before applying."
 fi
+
+warn_if_ignored() {
+  local dest="$1"
+  if [ "$IN_GIT" -eq 1 ] && git check-ignore -q "$dest" 2>/dev/null; then
+    say "            note: $dest matches .gitignore — add an exception if you want it committed"
+  fi
+}
+
+sync_stub() { # sync_stub <src> <dest> <create_reason> <required: 1|0>
+  local src="$1" dest="$2" reason="$3" required="$4"
+  [ -e "$src" ] || return 0
+  if [ ! -e "$dest" ]; then
+    [ "$required" = "1" ] || return 0
+    act CREATE "$dest" "$reason"
+    if [ $DRY -eq 0 ]; then
+      mkdir -p "$(dirname "$dest")"
+      cp "$src" "$dest"
+    fi
+    warn_if_ignored "$dest"
+  elif grep -q "$STUB_MARKER" "$dest" 2>/dev/null; then
+    act UPDATE "$dest" "already an OpenStart stub"
+    if [ $DRY -eq 0 ]; then
+      cp "$src" "$dest"
+    fi
+    warn_if_ignored "$dest"
+  else
+    [ "$required" = "1" ] || return 0
+    act CONFLICT "$dest" "has custom content → NOT overwritten"
+    if [ $DRY -eq 0 ]; then
+      cp "$src" "$dest.openstart"
+    fi
+    CONFLICTS=1
+  fi
+}
 
 # ---- Fetch the framework at REF into a temp dir ------------------------------
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -107,20 +208,32 @@ done < <(find "$tmp/.ai/docs" -type f 2>/dev/null)
 say ""
 say "Agent stubs (root):"
 for s in CLAUDE AGENTS GEMINI; do
-  src="$tmp/$s.md"; dest="$s.md"
-  [ -e "$src" ] || continue
-  if [ ! -e "$dest" ]; then
-    act CREATE "$dest" "redirect stub"
-    [ $DRY -eq 0 ] && cp "$src" "$dest"
-  elif grep -q "$STUB_MARKER" "$dest" 2>/dev/null; then
-    act UPDATE "$dest" "already an OpenStart stub"
-    [ $DRY -eq 0 ] && cp "$src" "$dest"
-  else
-    act CONFLICT "$dest" "has custom content → NOT overwritten"
-    [ $DRY -eq 0 ] && cp "$src" "$dest.openstart"
-    CONFLICTS=1
-  fi
+  sync_stub "$tmp/$s.md" "$s.md" "redirect stub" 1
 done
+
+# ---- 3b. Optional extra stubs (opt-in, or auto-update if already installed) --
+HAS_OPT_STUB=0
+if [ "$WANT_GROK" -eq 1 ] || [ "$WANT_CURSOR" -eq 1 ] || [ "$WANT_COPILOT" -eq 1 ]; then
+  HAS_OPT_STUB=1
+else
+  for existing in "GROK.md" ".cursor/rules/openstart.mdc" ".github/copilot-instructions.md"; do
+    if [ -e "$existing" ] && grep -q "$STUB_MARKER" "$existing" 2>/dev/null; then
+      HAS_OPT_STUB=1
+      break
+    fi
+  done
+fi
+
+if [ "$HAS_OPT_STUB" -eq 1 ]; then
+  say ""
+  say "Optional agent stubs (additive):"
+  sync_stub "$tmp/.ai/framework/templates/stubs/GROK.md" \
+    "GROK.md" "optional Grok redirect stub" "$WANT_GROK"
+  sync_stub "$tmp/.ai/framework/templates/stubs/openstart.mdc" \
+    ".cursor/rules/openstart.mdc" "optional Cursor native rule" "$WANT_CURSOR"
+  sync_stub "$tmp/.ai/framework/templates/stubs/copilot-instructions.md" \
+    ".github/copilot-instructions.md" "optional GitHub Copilot stub" "$WANT_COPILOT"
+fi
 
 # ---- Summary -----------------------------------------------------------------
 say ""
@@ -129,6 +242,8 @@ if [ $DRY -eq 1 ]; then
 else
   say "✓ Applied. Framework $old → $new"
   say "  Untouched: .ai/docs/ existing files · .ai/examples/ · .claude/settings*.json · your code"
+  say "  Tip: need optional stubs (Grok, native Cursor .mdc, Copilot)? Run with"
+  say "       --extra-stubs=grok,cursor,copilot (or --extra-stubs=all)."
   say "  Tip: found a gap in the framework? Run /feedback (Claude Code) or"
   say "       bash .ai/framework/feedback.sh \"…\" to log it and get a ready-to-file issue."
   if [ "${CONFLICTS:-0}" = "1" ]; then

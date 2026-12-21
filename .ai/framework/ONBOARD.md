@@ -17,7 +17,8 @@ each with a recommended default.
 
 ## Hard rules for this flow (non-negotiable)
 - **Writes are scoped to `.ai/`, `.claude/commands`, `.claude/skills`, and the
-  root agent stubs. Never touch application code (`src/`, `apps/`, …).**
+  agent stubs (default root stubs + any opted-in `--extra-stubs`). Never touch
+  application code (`src/`, `apps/`, …).**
 - **Work on a branch** (`chore/onboard-openstart`). **Do not commit or push** —
   leave a clean branch + diff for the human (per AGENT-GUIDE §8).
 - **Never invent facts.** Unknown → a clearly marked `TODO:`.
@@ -38,8 +39,9 @@ Build a **Project Profile** — never write in this phase:
   `package.json`, `pyproject.toml`, `Makefile`, CI configs, lockfiles).
 - App structure and **project shape** (landing / blog / app / monorepo — see
   AGENT-GUIDE §5).
-- Existing meta: `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`, `README`, any docs folders,
-  an existing `.ai/`.
+- Existing meta: `CLAUDE.md`/`AGENTS.md`/`GEMINI.md` (and any optional stubs like
+  `GROK.md`, `.cursor/rules/openstart.mdc`, `.github/copilot-instructions.md`),
+  `README`, any docs folders, an existing `.ai/`.
 - Web surface present? → AEO applies (AGENT-GUIDE §6).
 - Sensitive surfaces (auth, payments, PII) — record **names only**, never values.
 - Detected state: `scaffold` (empty) · `adopt` (brownfield) · `update` (already
@@ -62,6 +64,9 @@ The plan must contain:
    - Monorepo layout vs single app?
    - Project shape (landing / blog / app / monorepo)?
    - Is AEO/SEO in scope?
+   - Optional extra agent stubs (`--extra-stubs=grok,cursor,copilot`) if the team
+     uses tools beyond `CLAUDE.md` / `AGENTS.md` (which already covers Cursor &
+     Composer) / `GEMINI.md`?
 6. **"Won't touch"** statement: no app code; scoped to `.ai/` + stubs.
 
 → **Wait for explicit approval.** The user tweaks only the flagged decisions.
@@ -88,8 +93,9 @@ The plan must contain:
 
 ## Phase 4 · Verify (automatic)
 Run the Definition of Done (AGENT-GUIDE §9) against the change:
-- `git diff --name-only` shows **only** `.ai/`, `.claude/`, and stubs changed —
-  no app code. If not, stop and report.
+- `git diff --name-only` shows **only** `.ai/`, `.claude/`, and agent stubs
+  changed (including any opted-in `.cursor/rules/openstart.mdc` or
+  `.github/copilot-instructions.md`) — no app code. If not, stop and report.
 - `.ai/docs/STACK.md` commands resolve; doc cross-links resolve.
 - Print a summary: what changed, the reconciliation done, and **every remaining
   `TODO:`** the human must resolve.

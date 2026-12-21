@@ -33,4 +33,5 @@ build/
 .mcp.json
 mcp.json
 .grok
-.cursor
+.cursor/*
+!.cursor/rules/

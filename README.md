@@ -75,6 +75,22 @@ AGENTS.md   ─┼──►  .ai/framework/AGENT-GUIDE.md   (edit this one)
 GEMINI.md   ─┘
 ```
 
+### Which tool auto-loads which file
+
+| Stub file | Installed by `sync.sh` | Tools that auto-load it |
+|---|---|---|
+| `CLAUDE.md` | Default | Claude Code |
+| `AGENTS.md` | Default | **Cursor & Composer**, OpenAI Codex, OpenCode, Windsurf, GitHub Copilot coding agent, and any `AGENTS.md`-compatible tool |
+| `GEMINI.md` | Default | Gemini CLI, Google AntiGravity |
+| `GROK.md` | Optional (`--extra-stubs=grok`) | Grok / tools looking for `GROK.md` |
+| `.cursor/rules/openstart.mdc` | Optional (`--extra-stubs=cursor`) | Cursor native rules (`alwaysApply: true`; optional — Cursor already reads `AGENTS.md`) |
+| `.github/copilot-instructions.md` | Optional (`--extra-stubs=copilot`) | GitHub Copilot IDE / PR review |
+
+**Stubs are additive — adding any new agent takes one ~6-line redirect file**
+pointing to `.ai/framework/AGENT-GUIDE.md`, with zero instruction duplication.
+Once you opt into an optional stub via `--extra-stubs` (or `OPENSTART_EXTRA_STUBS`),
+future `sync.sh` runs keep it up to date automatically.
+
 ## Why `.ai/` and not the repo root
 
 All framework/meta is consolidated under one **`.ai/`** umbrella so it never
@@ -98,6 +114,7 @@ Your `src/`, `apps/`, `packages/`, etc. live at the root alongside them.
 │   │   ├── ONBOARD.md            ← the adopt/scaffold/update flow (all agents)
 │   │   ├── sync.sh               ← installer/updater (mechanical half of /onboard)
 │   │   ├── DOC-RULES.md          ← which doc to write where
+│   │   ├── templates/            ← optional agent stubs (stubs/*) + CI adapter contracts
 │   │   └── aeo/                  ← AEO/SEO framework, prompts, checklist
 │   ├── docs/                   ← per-project living docs (filled during onboarding)
 │   │   ├── PROJECT-CONTEXT · STACK · GOALS · CURRENT-STATUS · TASKS · NEXT-ACTIONS
@@ -112,9 +129,10 @@ Your `src/`, `apps/`, `packages/`, etc. live at the root alongside them.
 The framework is versioned (`.ai/framework/VERSION`, git tags). To pull the latest
 standard into a project that already uses it:
 ```
-bash .ai/framework/sync.sh --dry-run                 # preview
-bash .ai/framework/sync.sh                            # latest
-FRAMEWORK_REF=v1.0.0 bash .ai/framework/sync.sh       # pin to a release
+bash .ai/framework/sync.sh --dry-run                            # preview
+bash .ai/framework/sync.sh                                      # latest
+bash .ai/framework/sync.sh --extra-stubs=grok,cursor,copilot    # opt-in extra stubs (or =all)
+FRAMEWORK_REF=v1.9.0 bash .ai/framework/sync.sh                 # pin to a release
 ```
 It updates only the **reusable standard** (`.ai/framework/`, `.claude/commands/`,
 `.claude/skills/`, the agent stubs) and **never touches** your `.ai/docs/`,

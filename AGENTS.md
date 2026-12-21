@@ -1,8 +1,9 @@
 # AGENTS.md
 
 This project uses the **VijayaTech Project Framework**. All AI operating
-instructions are centralized in one file so every agent — Codex, Cursor, and any
-other tool that reads `AGENTS.md` — behaves consistently.
+instructions are centralized in one file so every agent — Codex, Cursor
+(including Composer), OpenCode, Windsurf, Copilot coding agent, and any other
+tool that reads `AGENTS.md` — behaves consistently.
 
 **→ Read and follow [`.ai/framework/AGENT-GUIDE.md`](.ai/framework/AGENT-GUIDE.md) first.**
 

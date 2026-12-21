@@ -1,8 +1,10 @@
 # AGENT-GUIDE — Single Source of Truth for All AI Agents
 
 > This is the **one file every AI agent reads**, regardless of tool.
-> `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md` at the repo root are thin stubs that
-> redirect here. Edit this file; all agents stay in sync.
+> `CLAUDE.md`, `AGENTS.md` (read by Codex, Cursor/Composer, OpenCode, etc.),
+> `GEMINI.md`, and any optional stubs (`GROK.md`, `.cursor/rules/openstart.mdc`,
+> `.github/copilot-instructions.md`) are thin redirects here. Edit this file;
+> all agents stay in sync.
 
 You are working inside a project scaffolded with the **VijayaTech Project Framework** —
 a language- and framework-agnostic operating system for building products with
@@ -268,6 +270,26 @@ Writes are scoped to `.ai/` + the stubs (never app code), on a branch, with no
 auto-commit. The mechanical half runs via `.ai/framework/sync.sh`
 (`--dry-run` to preview); the judgment half (reconciling existing docs, seeding
 `.ai/docs/`) follows `DOC-RULES.md`. Never invent facts — ask, or leave a `TODO:`.
+
+### Agent stub coverage & adding a new agent
+
+`sync.sh` ships three default root stubs and supports opt-in extra stubs via
+`--extra-stubs=grok,cursor,copilot` (or `--extra-stubs=all`, or env
+`OPENSTART_EXTRA_STUBS`). All stubs are additive ~6-line redirects to this file —
+never duplicate operating instructions into a stub:
+
+| Stub file | Default / Optional | Tools covered |
+|---|---|---|
+| `CLAUDE.md` | Default | Claude Code |
+| `AGENTS.md` | Default | **Cursor & Composer**, Codex, OpenCode, Windsurf, Copilot coding agent, any `AGENTS.md`-compatible tool |
+| `GEMINI.md` | Default | Gemini CLI, Google AntiGravity |
+| `GROK.md` | Optional (`--extra-stubs=grok`) | Grok / tools expecting `GROK.md` |
+| `.cursor/rules/openstart.mdc` | Optional (`--extra-stubs=cursor`) | Cursor native rules (`alwaysApply: true`; Cursor already reads `AGENTS.md`) |
+| `.github/copilot-instructions.md` | Optional (`--extra-stubs=copilot`) | GitHub Copilot IDE / PR review |
+
+To support any other tool, add a single thin redirect file pointing to
+`.ai/framework/AGENT-GUIDE.md`. Once an optional stub is installed, future
+`sync.sh` runs detect the redirect marker and keep it updated automatically.
 
 ---
 
