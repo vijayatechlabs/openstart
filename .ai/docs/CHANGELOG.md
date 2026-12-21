@@ -2,6 +2,24 @@
 
 Dated record of features, changes, and fixes. Newest first.
 
+## [1.9.0] — 2026-12-21
+
+### Added
+- **Multi-agent stub coverage & opt-in extra stubs (`#11`):**
+  - Added optional redirect stub templates under `.ai/framework/templates/stubs/` (`GROK.md`, `openstart.mdc` → `.cursor/rules/openstart.mdc`, `copilot-instructions.md` → `.github/copilot-instructions.md`). — 2026-12-21
+  - Extended `.ai/framework/sync.sh` with `--extra-stubs=grok,cursor,copilot|all` and `OPENSTART_EXTRA_STUBS`, preserving custom content as `*.openstart`, warning if an optional stub is gitignored, and auto-updating previously opted-in OpenStart stubs on future runs. — 2026-12-21
+  - Documented the tool-to-stub coverage matrix (explicitly noting Cursor & Composer read `AGENTS.md`) and the additive one-file redirect convention in `README.md`, `AGENT-GUIDE.md` §7, `ONBOARD.md`, `AGENTS.md`, and `DOC-RULES.md`; updated `.gitignore` to allow `.cursor/rules/`. — 2026-12-21
+- **Concrete AEO twin & sitemap references (`#12`, `#14`):**
+  - Added `.ai/examples/astro-markdown-twin.ts` (Astro & framework-agnostic twin helper, HTML alternate snippet, and static-host `_headers` / Cloudflare Pages middleware canonical `Link` pattern) and `.ai/examples/verify-sitemaps.mjs` (zero-dependency `postbuild` XML sitemap invariant verifier). — 2026-12-21
+  - Added concrete 1-level `<sitemapindex>` + leaf `<urlset>` XML example (§8.2), `/sitemap.md` example + Astro `<link rel="alternate">` example (§8.4.1–§8.4.2), and `Cache-Control` default + robots-middleware isolation rules (§8.4.3) in `AEO-FRAMEWORK.md`. — 2026-12-21
+
+### Changed
+- Split Markdown twin discovery & serving verification into four independently checkable items in `AEO-CHECKLIST.md` and `AEO-FRAMEWORK.md` §12, cross-referencing `vijayatechlabs/glint` (`docs/AEO.md` / `glint#25` alignment with v1.8.0 canonical-only XML sitemaps) (`#12`). — 2026-12-21
+- Updated `.ai/examples/nextjs-markdown-twin.ts` with `DEFAULT_TWIN_CACHE_CONTROL` (`Cache-Control` header) and configurable `robotsTag` (`#12`). — 2026-12-21
+- Aligned `.ai/framework/templates/github/indexnow.ADAPTER.md` and `.ai/examples/nextjs-indexnow.ts` with v1.8.0 §8.5.4 (canonical HTML URLs only by default; twin pairing opt-in) (`#14`). — 2026-12-21
+- Updated `.ai/examples/README.md` and refreshed living docs (`CURRENT-STATUS.md`, `DECISIONS.md`, `PROJECT-CONTEXT.md`, `TASKS.md`, `NEXT-ACTIONS.md`, `AEO-CHANGES.md`, `STACK.md`). — 2026-12-21
+- `.ai/framework/VERSION`: bumped to `1.9.0` — 2026-12-21
+
 ## [1.8.0] — 2026-12-21
 
 ### Changed

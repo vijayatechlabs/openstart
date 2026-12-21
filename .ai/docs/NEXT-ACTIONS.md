@@ -1,17 +1,16 @@
 # Next Actions
 
 ## Must do now
-- [ ] Commit + push OpenStart **v1.4.0** AEO uplift (if approved)
-- [ ] In consumer site/app repos: `bash .ai/framework/sync.sh --dry-run` then apply
+- [ ] In consumer site/app repos: run `bash .ai/framework/sync.sh --dry-run`, review diff, then apply `v1.9.0` (pass `--extra-stubs=grok,cursor,copilot` where teams use those tools)
+- [ ] Wire `postbuild` sitemap verification (`.ai/examples/verify-sitemaps.mjs`) in active marketing/blog properties
 
 ## Should do next
-- [ ] Execute `.ai/docs/plans/aeo-p0-visibility.md` (paired checklist, landing pattern, retrieval bots, Bing WT)
-- [ ] Pilot on one OpenStart site + paired Glint blog (handoff + shared AEO bar)
-- [ ] Optional edge negotiation notes page if a consumer actually deploys Workers
+- [ ] Update `vijayatechlabs/glint#25` so Glint implements twin serving headers (`Content-Type`, `Cache-Control`, canonical `Link`, `X-Robots-Tag`) without inserting `.md` twins into SEO XML sitemaps (per OpenStart v1.8.0/v1.9.0)
+- [ ] Pilot full paired OpenStart site + Glint blog workflow (content handoff + shared AEO bar + flat 1-level XML sitemaps)
 
 ## Later
-- [ ] Keep twin-header table in sync when Glint changes `markdownTwinResponse`
-- [ ] Expand examples (Astro landing) if demand appears
+- [ ] Keep twin-header table in sync whenever Glint updates `markdownTwinResponse`
+- [ ] Publish git tag `v1.9.0` when ready for pinned consumer upgrades (`FRAMEWORK_REF=v1.9.0`)
 
 ## Questions to resolve
-- None for v1.4.0 ship
+- None blocking v1.9.0
