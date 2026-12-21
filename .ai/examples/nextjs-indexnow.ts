@@ -247,7 +247,8 @@ export async function submitIndexNowAll(
  *   const prev = process.env.INDEXNOW_PREV_SHA!; // durable cursor (GH var / remote store)
  *   const current = process.env.CURRENT_SHA!;
  *
- *   // TODO: map git diff prev..current (or CMS events) → absolute public URLs + twins
+ *   // TODO: map git diff prev..current (or CMS events) → absolute canonical HTML URLs
+ *   // (default per AEO-FRAMEWORK §8.5.4; pair .md twins only if explicitly opting in)
  *   const changedUrls: string[] = [];
  *
  *   const results = await submitIndexNowAll({

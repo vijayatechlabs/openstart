@@ -11,10 +11,22 @@
  * Edge Accept/bot negotiation is optional and needs human approval (§8.4.4).
  */
 
-/** Preferred AEO twin headers (OpenStart standard §8.4.3). */
+/** Default public Cache-Control for markdown twins (tune to update cadence). */
+export const DEFAULT_TWIN_CACHE_CONTROL =
+  'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+
+/**
+ * Preferred AEO twin headers (OpenStart standard §8.4.3).
+ * Sets Content-Type, Cache-Control, Link canonical, and X-Robots-Tag explicitly
+ * so twin routes do not inherit HTML middleware defaults.
+ */
 export function markdownTwinHeaders(
   body: string,
-  opts: { htmlCanonicalUrl: string },
+  opts: {
+    htmlCanonicalUrl: string;
+    cacheControl?: string;
+    robotsTag?: string;
+  },
 ): Record<string, string> {
   const bytes =
     typeof Buffer !== 'undefined'
@@ -26,8 +38,9 @@ export function markdownTwinHeaders(
   return {
     'Content-Type': 'text/markdown; charset=utf-8',
     'Content-Disposition': 'inline',
+    'Cache-Control': opts.cacheControl ?? DEFAULT_TWIN_CACHE_CONTROL,
     Link: `<${opts.htmlCanonicalUrl}>; rel="canonical"`,
-    'X-Robots-Tag': 'noindex, follow',
+    'X-Robots-Tag': opts.robotsTag ?? 'noindex, follow',
     'X-Markdown-Tokens': String(tokens),
     Vary: 'Accept, User-Agent',
     'X-AEO-Version': '1.0',
@@ -38,7 +51,11 @@ export function markdownTwinHeaders(
 /** Build a 200 Response for a twin body. */
 export function markdownTwinResponse(
   body: string,
-  opts: { htmlCanonicalUrl: string },
+  opts: {
+    htmlCanonicalUrl: string;
+    cacheControl?: string;
+    robotsTag?: string;
+  },
 ): Response {
   return new Response(body, {
     status: 200,

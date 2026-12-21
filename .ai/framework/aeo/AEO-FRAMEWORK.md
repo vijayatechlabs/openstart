@@ -364,8 +364,25 @@ The agent must enforce these non-negotiable sitemap invariants:
 - **Exclude crawl-budget bloat:** Never list pagination (`/blog/2/`), thin tag archives (`/tag/*`), drafts, redirects, or `noindex` pages in XML sitemaps. Pair removal with `<meta name="robots" content="noindex, follow">` on paginated/thin archive pages while keeping analytics active on non-draft human visits.
 - **Path-scoped multi-silo splits:** When splitting by market or surface (e.g., Global vs. regional, landing pages vs. blogs), place each leaf `<urlset>` inside its URL prefix where supported (e.g., `/sitemap-global.xml`, `/in/sitemap.xml`, `/blog/sitemap.xml`, `/in/blog/sitemap.xml`) so URL-prefix Search Console properties can submit them directly.
 - **Truthful `<lastmod>`:** Emit accurate `YYYY-MM-DD` `<lastmod>` from content `updatedAt ?? publishedAt` or explicit per-route dates (shallow-clone safe — avoid `git log` on CI shallow clones and avoid stamping unchanged static pages with build date every deploy). Omit `<lastmod>` on independently deployed child sitemaps inside root `sitemap.xml`.
-- **Automated build gate:** Prefer a `postbuild` sitemap verifier that fails builds on nested `<sitemapindex>`, `.md` URLs in XML sitemaps, missing `<lastmod>`, duplicates, or pagination/tag leakage.
+- **Automated build gate:** Prefer a `postbuild` sitemap verifier that fails builds on nested `<sitemapindex>`, `.md` URLs in XML sitemaps, missing `<lastmod>`, duplicates, or pagination/tag leakage. See `.ai/examples/verify-sitemaps.mjs` for a zero-dependency Node reference script.
 - Consider image/video sitemap support when relevant.
+
+Example valid 1-level split (`sitemap.xml` → leaf `<urlset>`):
+```xml
+<!-- /sitemap.xml (Level 1 — sitemap index; omit <lastmod> for independently deployed child sitemaps) -->
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://example.com/sitemap-global.xml</loc></sitemap>
+  <sitemap><loc>https://example.com/blog/sitemap.xml</loc></sitemap>
+</sitemapindex>
+
+<!-- /sitemap-global.xml (Level 2 — leaf urlset; canonical HTML only; omit <priority>/<changefreq>) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://example.com/pricing/</loc>
+    <lastmod>2026-12-15</lastmod>
+  </url>
+</urlset>
+```
 
 ### 8.3 schema standard
 The agent must:
@@ -407,13 +424,16 @@ If twins are not justified, implement the rest of the framework without forcing 
 #### 8.4.1 Markdown twin discovery (when twins exist)
 A markdown twin only helps if crawlers can find it — without polluting SEO XML
 sitemaps. When twins are implemented, wire these discovery surfaces (do **not**
-list `.md` twins inside SEO XML `<urlset>` sitemaps; see §8.2):
+list `.md` twins inside SEO XML `<urlset>` sitemaps; see §8.2 — v1.8.0 retired
+the older v1.2.1 sitemap-twin guidance and supersedes the XML-sitemap portion of
+`openstart#12` / `vijayatechlabs/glint#25` because Google ignores `<priority>`
+and flags `Link: rel="canonical"` sitemap URLs as canonical conflicts):
 
 1. **HTML alternate link** — every HTML page that has a twin must expose it:
    ```html
    <link rel="alternate" type="text/markdown" href="https://example.com/provider/acme/md">
    ```
-   In Next.js App Router, emit this from `generateMetadata`. The alternate `href`
+   In **Next.js App Router**, emit this from `generateMetadata`. The alternate `href`
    must match the **actual twin route shape** (suffix for single dynamic segments;
    prefix for catch-all directory twins — see §8.4.2):
 
@@ -443,37 +463,69 @@ list `.md` twins inside SEO XML `<urlset>` sitemaps; see §8.2):
      };
    }
    ```
+
+   In **Astro / framework-agnostic layouts**, render the same `<link>` inside `<head>`
+   (see `.ai/examples/astro-markdown-twin.ts`; for Glint blogs, use Glint's built-in
+   layout/twin engine per `vijayatechlabs/glint` `docs/AEO.md`):
+   ```astro
+   ---
+   const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
+   const twinUrl = `${canonicalUrl.replace(/\/$/, '')}.md`;
+   ---
+   <link rel="canonical" href={canonicalUrl} />
+   <link rel="alternate" type="text/markdown" href={twinUrl} />
+   ```
 2. **`llms.txt` (and optional `llms-full.txt`)** — cross-reference the twins so
    AI-first crawlers discover them directly.
 3. **`/sitemap.md` (optional LLM-readable Markdown sitemap)** — pair each canonical
    HTML URL with its `.md` twin URL in a dedicated Markdown index, keeping SEO XML
-   sitemaps strictly canonical HTML only.
+   sitemaps strictly canonical HTML only:
+   ```markdown
+   # Sitemap (Markdown Index)
+   - [Pricing](https://example.com/pricing/) — [Markdown](https://example.com/pricing.md)
+   - [Acme Provider](https://example.com/provider/acme) — [Markdown](https://example.com/provider/acme/md)
+   ```
 
-#### 8.4.2 Next.js App Router routing constraint for twins
-Next.js rejects a catch-all that is **not the last URL segment**, so twin routes
-like `app/[[...segments]]/md/route.ts` or `app/[...segments]/md/route.ts` will not
-build — the `/md` suffix cannot follow an optional or required catch-all.
-
-- **Single dynamic segment** → suffix works: `app/provider/[slug]/md/route.ts`
-  serves `/provider/acme/md`. ✅
-- **Catch-all (directory) twins** → move `/md` to the front as a fixed prefix:
-  `app/md/directory/[[...segments]]/route.ts` serves `/md/directory/foo/bar`
-  instead of the invalid `/directory/foo/bar/md`. ✅
+#### 8.4.2 Routing patterns for twins (Next.js App Router & Astro)
+- **Next.js App Router catch-all constraint:** Next.js rejects a catch-all that is
+  **not the last URL segment**, so twin routes like `app/[[...segments]]/md/route.ts`
+  or `app/[...segments]/md/route.ts` will not build — the `/md` suffix cannot
+  follow an optional or required catch-all.
+  - **Single dynamic segment** → suffix works: `app/provider/[slug]/md/route.ts`
+    serves `/provider/acme/md`. ✅
+  - **Catch-all (directory) twins** → move `/md` to the front as a fixed prefix:
+    `app/md/directory/[[...segments]]/route.ts` serves `/md/directory/foo/bar`
+    instead of the invalid `/directory/foo/bar/md`. ✅
+- **Astro / framework-agnostic endpoints:** Astro supports file-extension endpoints
+  cleanly — e.g. `src/pages/provider/[slug].md.ts` → `/provider/acme.md` or
+  `src/pages/[...slug].md.ts` → `/docs/guide.md` returning `markdownTwinResponse(...)`.
+  See `.ai/examples/astro-markdown-twin.ts` for sites/landings; for Glint blogs,
+  keep twin serving in Glint (`vijayatechlabs/glint`, aligning `glint#25` with this
+  v1.8.0+ standard).
 
 Keep the twin URL shape consistent across HTML alternate links, `llms.txt`, and
 `/sitemap.md`.
 
-#### 8.4.3 Twin canonical/indexing policy and headers
-To prevent twin markdown from competing with primary HTML in search engines:
-- **Minimum:** twin response returns `Link: <html-canonical>; rel="canonical"`
-  (HTTP header or equivalent) pointing at the HTML page.
-- **Recommended:** `X-Robots-Tag` containing `noindex` when twins are for AI
-  retrieval only (not a second indexable page).
-- **Mounted / static hosts:** Prerendered `.md` routes drop runtime `Response`
-  headers — enforce `Link: <html-canonical>; rel="canonical"` and
-  `Content-Disposition: inline` via host `_headers` or edge proxy/middleware
+#### 8.4.3 Twin canonical/indexing policy and serving headers
+To prevent twin markdown from competing with primary HTML in search engines and
+to ensure AI fetchers receive clean markdown instead of mis-typed HTML/downloads:
+- **Minimum:** twin response returns `Content-Type: text/markdown; charset=utf-8`
+  and `Link: <html-canonical>; rel="canonical"` pointing at the HTML page.
+- **Recommended:** `X-Robots-Tag: noindex, follow` when twins are for AI
+  retrieval only (not a second indexable search result).
+- **Robots & middleware isolation:** Twin routes must set `Content-Type` and
+  `X-Robots-Tag` explicitly and must **not** accidentally inherit HTML-page
+  middleware behavior (such as inherited `text/html`, `X-Robots-Tag: none` /
+  `nosnippet`, or HTML auth/locale redirects).
+- **Caching:** Set an explicit public `Cache-Control` default (e.g.
+  `public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400`, tuned to
+  content cadence) so crawlers and edge caches do not hammer origins.
+- **Mounted / static hosts:** Prerendered `.md` routes (e.g. Astro SSG) drop
+  runtime `Response` headers — enforce `Content-Type: text/markdown; charset=utf-8`,
+  `Content-Disposition: inline`, `Link: <html-canonical>; rel="canonical"`,
+  `X-Robots-Tag`, and `Cache-Control` via host `_headers` or edge proxy/middleware
   (prefer edge/middleware when twin count approaches static `_headers` rule caps
-  such as Cloudflare Pages' 100-rule limit).
+  such as Cloudflare Pages' 100-rule limit). See `.ai/examples/astro-markdown-twin.ts`.
 - Maintain identical twin URL shapes across HTML alternate links, `llms.txt`, and
   `/sitemap.md`.
 
@@ -481,10 +533,11 @@ To prevent twin markdown from competing with primary HTML in search engines:
 
 | Header | Preferred value |
 |--------|-----------------|
-| `Content-Type` | `text/markdown; charset=utf-8` |
+| `Content-Type` | `text/markdown; charset=utf-8` (never `text/html` or `application/octet-stream`) |
 | `Content-Disposition` | `inline` |
+| `Cache-Control` | `public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400` (tune to update cadence) |
 | `Link` | `<{htmlCanonical}>; rel="canonical"` |
-| `X-Robots-Tag` | includes `noindex` (project policy may add `follow`) |
+| `X-Robots-Tag` | `noindex, follow` (intentional policy; do not inherit unintended HTML robots middleware) |
 | `X-Markdown-Tokens` | integer estimate, e.g. `ceil(utf8Bytes / 4)` |
 | `Vary` | includes `Accept` (add `User-Agent` if UA negotiation is used) |
 | `X-AEO-Version` | e.g. `1.0` |
@@ -492,7 +545,8 @@ To prevent twin markdown from competing with primary HTML in search engines:
 
 `Content-Type: text/plain` remains a **compatibility option** only (some clients
 download unknown MIME types less often). Keep HTML alternate
-`type="text/markdown"` either way. See `.ai/examples/nextjs-markdown-twin.ts`.
+`type="text/markdown"` either way. See `.ai/examples/nextjs-markdown-twin.ts` and
+`.ai/examples/astro-markdown-twin.ts`.
 
 ##### Static hosts and AI fetch lag (evidence-labelled)
 
@@ -810,8 +864,10 @@ Before calling a project complete, the agent must confirm:
 - [ ] llms-full.txt considered (optional) or intentionally skipped — §8.4.5.
 - [ ] robots.txt AI crawler policy reviewed (owner decision).
 - [ ] markdown twins created or intentionally skipped.
-- [ ] twin discovery wired where twins exist (HTML `alternates.types` link + `llms.txt` + optional `/sitemap.md`; **never** in SEO XML sitemaps) — see §8.2 & §8.4.1.
-- [ ] twin preferred headers + duplicate policy (canonical Link, noindex policy) — §8.4.3; static-host `_headers` or edge proxy headers enforced (including mounted blogs).
+- [ ] HTML `<link rel="alternate" type="text/markdown">` / `alternates.types` present on every page with a twin, matching the actual twin route shape (§8.4.1 / §8.4.2).
+- [ ] `llms.txt` (and optional `/sitemap.md`) cross-reference twin URLs; SEO XML sitemaps exclude `.md` twins (§8.2 / §8.4.1).
+- [ ] twin routes serve `Content-Type: text/markdown; charset=utf-8`, `Content-Disposition: inline`, `Cache-Control`, `Link: <html-canonical>; rel="canonical"`, and intentional `X-Robots-Tag` (no accidental HTML middleware leakage) — §8.4.3.
+- [ ] static-host `_headers` or edge proxy rules enforce twin canonical `Link` + MIME when prerender drops `Response` headers (including mounted blogs) — §8.4.3.
 - [ ] edge content negotiation approved by human **or** intentionally skipped — §8.4.4.
 - [ ] Google Indexing API **not** used for BlogPosting/general pages — §8.4.7.
 - [ ] If Glint blog: blog AEO via Glint docs; site/app via OpenStart.

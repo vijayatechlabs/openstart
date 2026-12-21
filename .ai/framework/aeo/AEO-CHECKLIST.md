@@ -33,11 +33,12 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
 - [ ] llms-full.txt considered (optional size-guarded full feed) or skipped (§8.4.5).
 - [ ] robots.txt AI crawler policy reviewed with owner.
 - [ ] markdown twins created or intentionally skipped.
-- [ ] twin discovery wired where twins exist (HTML alternate + `llms.txt` + optional `/sitemap.md`; **not** in SEO XML sitemaps) — §8.2 & §8.4.1.
-- [ ] twin preferred headers (`text/markdown` + AEO set) and duplicate policy (canonical Link / noindex) — §8.4.3.
-- [ ] static-host `_headers` or edge proxy rules enforce twin canonical `Link` + MIME when prerender drops Response headers.
+- [ ] HTML `<link rel="alternate" type="text/markdown">` / `alternates.types` present on every page with a twin (matching actual twin route shape — §8.4.1 / §8.4.2).
+- [ ] `llms.txt` (and optional `/sitemap.md`) cross-reference twin URLs; SEO XML sitemaps exclude `.md` twins (§8.2 / §8.4.1).
+- [ ] twin routes serve `Content-Type: text/markdown; charset=utf-8`, `Content-Disposition: inline`, `Cache-Control`, `Link: <html-canonical>; rel="canonical"`, and intentional `X-Robots-Tag` (no accidental HTML middleware leakage) — §8.4.3.
+- [ ] static-host `_headers` or edge proxy rules enforce twin canonical `Link` + MIME when prerender drops `Response` headers (§8.4.3).
 - [ ] edge content negotiation human-approved **or** intentionally skipped — §8.4.4.
-- [ ] If this is a **Glint blog**: use Glint `docs/AEO.md` / `docs/UPGRADE.md` (do not re-build blog engine).
+- [ ] If this is a **Glint blog**: use Glint `docs/AEO.md` / `docs/UPGRADE.md` (do not re-build blog engine; keep `vijayatechlabs/glint#25` aligned with OpenStart v1.8.0+ canonical-only XML sitemaps).
 - [ ] If **app + Glint blog**: site via OpenStart; blog via Glint; content handoff for product→post sync.
 - [ ] IndexNow integration (or documented as intentionally skipped if unused) — §8.5:
   - [ ] Valid key + hosted key file; `keyLocation` matches URL prefixes submitted.

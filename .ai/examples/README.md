@@ -75,15 +75,35 @@ not a dump. Link full feed only when bodies exist.
 
 ## `nextjs-markdown-twin.ts` (reference code)
 
-Preferred markdown twin headers + `markdownTwinResponse` + alternate metadata
-helper (AEO-FRAMEWORK §8.4.3). For **websites/landings** on Next.js. **Glint blogs**
-use Glint’s engine twins instead — see Glint `docs/AEO.md`. Edge Accept/bot
-negotiation is optional and human-gated (§8.4.4).
+Preferred markdown twin headers (`Content-Type`, `Content-Disposition`,
+`Cache-Control`, canonical `Link`, intentional `X-Robots-Tag`) +
+`markdownTwinResponse` + alternate metadata helper (AEO-FRAMEWORK §8.4.3). For
+**websites/landings** on Next.js. **Glint blogs** use Glint’s engine twins
+instead — see Glint `docs/AEO.md`. Edge Accept/bot negotiation is optional and
+human-gated (§8.4.4).
+
+## `astro-markdown-twin.ts` (reference code)
+
+Astro & framework-agnostic markdown twin helpers (`markdownTwinHeaders`,
+`markdownTwinResponse`) with an example `src/pages/provider/[slug].md.ts`
+endpoint, HTML `<link rel="alternate" type="text/markdown">` head snippet, and
+static-host `_headers` / Cloudflare Pages `_middleware.ts` examples for
+prerendered builds (AEO-FRAMEWORK §8.4.1–§8.4.3). For **Glint blogs**, use
+Glint's built-in twin runtime (`vijayatechlabs/glint` `docs/AEO.md`).
+
+## `verify-sitemaps.mjs` (reference script)
+
+Zero-dependency Node `postbuild` verifier enforcing AEO-FRAMEWORK §8.2 XML
+sitemap invariants: strictly 1 index level (zero nested `<sitemapindex>`),
+canonical HTML URLs only (zero `.md` twins), zero duplicate `<loc>`, valid
+`<lastmod>`, and zero pagination/tag archive leakage. Copy into
+`scripts/verify-sitemaps.mjs` and hook into `"postbuild"`.
 
 ## `nextjs-seo.ts` extras
 
-Also includes `person`, `blogPosting`, and `articleOpenGraph` for long-form
-marketing pages (not a substitute for a Glint blog collection).
+Also includes `person`, `blogPosting`, `articleOpenGraph` for long-form
+marketing pages (not a substitute for a Glint blog collection), and
+`openGraphMetadata` for absolute-URL 1200×630 Open Graph / Twitter cards (§8.6).
 
 ---
 

@@ -25,7 +25,7 @@ See examples:
 1. **Gate on deploy completion** for `current_sha` (`needs: [deploy]`, deploy webhook, `repository_dispatch`, host status API, or revision marker). Do not run on bare `push` without a live-revision check.
 2. **Confirm key is live** at `key_location` (secondary check). Key file itself must have been emitted at **build** time into the deploy artifact — that is not this job’s job to “write into dist.”
 3. **Compute URL delta** for adds/updates/**deletes** between `prev_deploy_sha` and `current_sha` (git/content/CMS). RSS `pubDate` is fallback for net-new only, never sole strategy.
-4. **Expand twin routes** when twins exist (same shape as alternate / sitemap / llms.txt).
+4. **Canonical HTML URLs only by default** (matches XML sitemaps per AEO-FRAMEWORK §8.2 & §8.5.4). Only expand `.md` twin routes if the project explicitly opts into indexing twin URLs, keeping the same URL shape as HTML alternate / `llms.txt` / `/sitemap.md`.
 5. **URL verification gate**
    - Add/update: expect HTTP **200** on canonical host
    - Delete/redirect: **301 / 404 / 410** allowed
