@@ -2,6 +2,22 @@
 
 Dated record of features, changes, and fixes. Newest first.
 
+## [1.10.0] — 2026-12-25
+
+### Added
+- **Ecosystem Execution Standards (AEO §13):**
+  - Codified flat hub-and-spoke Entity Graph (`https://viswavardhan.in/#organization` legal parent vs `https://vijayatechlabs.com/#organization` studio vs ring-fenced brands) with anti-link-wheel footer rule (§13.1). — 2026-12-25
+  - Added primary data citation hub standard (median, p25–p75, `n >= 5`, 40–60 word citation atoms, `Dataset` JSON/CSV `DataDownload`) (§13.2). — 2026-12-25
+  - Added 2–3 dimension hysteresis-gated programmatic page standard (`mint >= 5`, hold `1..4`, `0` for `14–30d` → `noindex, follow`) (§13.3). — 2026-12-25
+  - Added 7-day closed/sold grace lifecycle (`200 OK` + 3 similar active items before `410 Gone` + Signal `delete`) (§13.4). — 2026-12-25
+  - Added Signal integration & strict `Accept: text/markdown` negotiation rules with mandatory `Vary: Accept` (§13.5). — 2026-12-25
+  - Added copy-ready templates under `.ai/framework/aeo/templates/`: `signal-stream-client.ts` (batched bot telemetry + stream helper), `nextjs-signal-proxy-and-md.ts` (single-segment detail rewrite), and `cloudflare-pages-signal-telemetry.js`. — 2026-12-25
+
+### Changed
+- Synced the five §13 v1.10.0 items into `AEO-FRAMEWORK.md` §12 and `AEO-CHECKLIST.md`. — 2026-12-25
+- Fixed `vijaytech.in` typo to `vijayatechlabs.com` in `README.md`. — 2026-12-25
+- `.ai/framework/VERSION`: bumped to `1.10.0` — 2026-12-25
+
 ## [1.9.0] — 2026-12-21
 
 ### Added

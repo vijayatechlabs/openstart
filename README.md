@@ -30,7 +30,7 @@ from minute one:
 Works for Next.js, Astro, plain static sites, Python services — anything — on
 Vercel, Netlify, Cloudflare, or a self-hosted VPS.
 
-Built and maintained by [VijayaTech Labs](https://vijaytech.in). MIT licensed.
+Built and maintained by [VijayaTech Labs](https://vijayatechlabs.com). MIT licensed.
 
 ## Quick start
 
