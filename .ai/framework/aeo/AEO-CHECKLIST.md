@@ -10,12 +10,13 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
 - [ ] GSC + Bing Webmaster verified (or intentionally deferred)
 - [ ] Content handoff configured when product + blog are split
 
-## SEO / Google eligibility
+## SEO / Google & Bing eligibility
 - [ ] Priority pages return 200 and are indexable.
-- [ ] Googlebot is not accidentally blocked.
-- [ ] sitemap.xml exists, is strictly 1 index level deep (zero nested `<sitemapindex>`), lists canonical HTML URLs only (zero `.md` twins, pagination, thin `/tag/*`, or drafts), and emits truthful `<lastmod>` (§8.2).
+- [ ] Googlebot and Bingbot are not accidentally blocked (§8.1).
+- [ ] Public pages have no accidental `NOARCHIVE`, `NOCACHE`, or blanket `NOSNIPPET` directives (blocks/degrades Copilot grounding; prefer `data-snippet` when controlling excerpts — §8.1).
+- [ ] sitemap.xml exists, is strictly 1 index level deep (zero nested `<sitemapindex>`), lists canonical HTML URLs only (zero `.md` twins, pagination, thin `/tag/*`, or drafts), omits deleted/redirected URLs, and emits truthful `<lastmod>` + preserves `ETag`/`Last-Modified` headers (§8.2).
 - [ ] postbuild sitemap invariant check wired to prevent regressions where supported (§8.2).
-- [ ] canonical logic is correct.
+- [ ] canonical logic is correct; permanent moves use `301` (`302` only < 2 days), and permanent deletions return true `404`/`410` (§8.7).
 - [ ] visible main content is accessible as text.
 - [ ] Money pages: answer-first intro (~100 words) — §2.4
 - [ ] on filtered listing pages (query-param or path-segment), the visible H1 and answer-first intro match the per-filter metadata (not a generic title).
@@ -25,8 +26,13 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
 - [ ] article-like pages: article meta / Article JSON-LD only when truthful (§8.4.6).
 - [ ] preview-control policy was reviewed intentionally.
 - [ ] Search Console setup was checked or requested.
-- [ ] Bing Webmaster checked or intentionally skipped (§3.2).
+- [ ] Bing Webmaster checked or intentionally skipped (§3.2 / §9.4).
 - [ ] Google Indexing API **not** recommended for BlogPosting/general URLs (§8.4.7).
+- [ ] Flat hub-and-spoke Entity Graph `@id`s standardized (legal parent `https://viswavardhan.in/#organization` vs studio `https://vijayatechlabs.com/#organization` vs ring-fenced brands) with no cross-vertical footer link wheels (§13.1).
+- [ ] Primary data citation pages use median + p25–p75 + `n >= 5` floor + 40–60 word citation atoms + `Dataset` JSON/CSV `DataDownload` (§13.2).
+- [ ] Programmatic filter pages capped at 2–3 dimensions with hysteresis (`mint >= 5`, hold `1..4`, `0` for `14–30d` → `noindex, follow`) (§13.3).
+- [ ] Closed/sold listings hold 7-day grace state (`200 OK` + 3 similar active items) before `410 Gone` + Signal `delete` (§13.4).
+- [ ] `Accept: text/markdown` negotiation parses `q`-values strictly (ignores `*/*`) and emits `Vary: Accept` on both HTML and Markdown (§13.5).
 
 ## Broader AEO
 - [ ] llms.txt created or intentionally skipped.
@@ -44,8 +50,8 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
   - [ ] Valid key + hosted key file; `keyLocation` matches URL prefixes submitted.
   - [ ] Mounted sites: root key on parent domain or scoped key under mount.
   - [ ] Submit runs only after deploy completion signal for this revision.
-  - [ ] Delta uses durable cursor (adds + updates + deletes); no auto full historic on first enable.
-  - [ ] 200/202 as receipt; 429 backoff; batches ≤ 10,000; host-matched canonical HTML URLs only by default.
+  - [ ] Delta uses durable cursor or streaming webhook (adds + updates + deletes); no auto full historic on first enable (§8.5.4).
+  - [ ] 200/202 as receipt; 429 backoff; prefer streaming over periodic batches (batches ≤ 10,000); host-matched canonical HTML URLs only by default.
 - [ ] answer-first improvements proposed.
 - [ ] FAQ/comparison structure proposed where helpful.
 

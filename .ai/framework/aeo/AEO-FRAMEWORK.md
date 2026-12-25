@@ -295,6 +295,14 @@ Important facts must exist as text in the DOM and not only inside:
 - client-only widgets,
 - inaccessible visual components.
 
+### 7.6 Grounding & anti-abuse guardrails (Bing / Copilot GEO)
+To stay eligible for Copilot grounding and avoid demotion or delisting:
+- **Single-topic URLs:** Focus each priority URL on one clear topic; align `<title>`, `<h1>`, and body intent.
+- **Self-contained facts:** State key definitions, numbers, and claims explicitly on the page rather than relying on implied context.
+- **Consistent entities:** Use the same canonical name for people, organizations, products, and locations across pages and JSON-LD.
+- **No prompt injection or AI manipulation:** Never hide LLM-targeting instructions in DOM/CSS/comments — Bing explicitly treats this as a delisting offense.
+- **No unreviewed scaled auto-generation or thin scraping:** Aggregated/programmatic pages (e.g., listings, directories, comparisons) must add original structure, filtering, or synthesis — never republish raw third-party text at scale without oversight.
+
 ### 7.5 Standalone trust / about / faq pages
 Answer engines cite **dedicated, indexable pages** more reliably than homepage
 sections behind `/#anchors`. For queries like "how does X verify providers", "is X
@@ -327,13 +335,14 @@ both excerpt and full page. See `.ai/examples/nextjs-seo.ts` for `faqPage`,
 
 ## 8. Technical standards the agent must enforce
 
-### 8.1 robots.txt standard
+### 8.1 robots.txt & preview-control standard
 The agent must:
 - preserve important existing rules,
-- keep Googlebot access open to public pages unless the user instructs otherwise,
+- keep both **Googlebot** and **Bingbot** access open to public pages unless the user instructs otherwise,
 - explicitly review Google-Extended policy with the user,
 - add sitemap reference,
-- review AI crawler allowances for broader AEO strategy.
+- review AI crawler allowances for broader AEO strategy,
+- **Copilot grounding meta guardrails:** never ship accidental `NOARCHIVE` (blocks Copilot grounding completely) or `NOCACHE` (restricts Copilot to URL/title/snippet only) on public pages; when restricting excerpts, prefer `data-snippet` over blanket `nosnippet`/`data-nosnippet`.
 
 #### 8.1.1 AI crawler allow-list template (opt-in)
 For a project that has decided it **wants** AI visibility on its public pages, the
@@ -363,7 +372,8 @@ The agent must enforce these non-negotiable sitemap invariants:
 - **Canonical HTML URLs only:** Include only indexable, canonical HTML URLs (matching exact host and trailing-slash policy) with zero duplicates across child sitemaps. **Do NOT include `.md` twins in SEO XML sitemaps** — Google ignores `<priority>`, and listing URLs whose responses emit `Link: <html-canonical>; rel="canonical"` creates canonical conflicts and pollutes IndexNow queues. Discover `.md` twins via HTML `<link rel="alternate" type="text/markdown">`, `/llms.txt`, and optional `/sitemap.md` (§8.4.1).
 - **Exclude crawl-budget bloat:** Never list pagination (`/blog/2/`), thin tag archives (`/tag/*`), drafts, redirects, or `noindex` pages in XML sitemaps. Pair removal with `<meta name="robots" content="noindex, follow">` on paginated/thin archive pages while keeping analytics active on non-draft human visits.
 - **Path-scoped multi-silo splits:** When splitting by market or surface (e.g., Global vs. regional, landing pages vs. blogs), place each leaf `<urlset>` inside its URL prefix where supported (e.g., `/sitemap-global.xml`, `/in/sitemap.xml`, `/blog/sitemap.xml`, `/in/blog/sitemap.xml`) so URL-prefix Search Console properties can submit them directly.
-- **Truthful `<lastmod>`:** Emit accurate `YYYY-MM-DD` `<lastmod>` from content `updatedAt ?? publishedAt` or explicit per-route dates (shallow-clone safe — avoid `git log` on CI shallow clones and avoid stamping unchanged static pages with build date every deploy). Omit `<lastmod>` on independently deployed child sitemaps inside root `sitemap.xml`.
+- **Truthful `<lastmod>` & HTTP freshness (`ETag`):** Emit accurate `YYYY-MM-DD` `<lastmod>` from content `updatedAt ?? publishedAt` or explicit per-route dates (shallow-clone safe — avoid `git log` on CI shallow clones and avoid stamping unchanged static pages with build date every deploy). Omit `<lastmod>` on independently deployed child sitemaps inside root `sitemap.xml`. Preserve `ETag` / `Last-Modified` HTTP validation headers on public HTML responses so crawlers detect updates cleanly.
+- **Crawl-waste & parameter control:** Consolidate duplicate/parameterized URLs via canonicals and parameter rules, and promptly remove deleted or redirected URLs from sitemaps.
 - **Automated build gate:** Prefer a `postbuild` sitemap verifier that fails builds on nested `<sitemapindex>`, `.md` URLs in XML sitemaps, missing `<lastmod>`, duplicates, or pagination/tag leakage. See `.ai/examples/verify-sitemaps.mjs` for a zero-dependency Node reference script.
 - Consider image/video sitemap support when relevant.
 
@@ -630,8 +640,8 @@ When determining which URLs to submit to IndexNow, apply these strategies:
 3. **Bootstrap / full site:** A full sitemap submit is supported only via an explicit operator flag (e.g. `--bootstrap`); it must **never** be triggered automatically on the first enable.
 
 #### 8.5.4 Submission and error handling
-- **Batching:** Group URLs into batches of no more than **10,000** per request.
-- **Canonical URLs only (default):** Submit canonical HTML URLs on creation, update, and deletion so IndexNow matches XML sitemaps and does not push non-canonical `.md` twin files. (Pairing `.md` twins is opt-in only if a project explicitly chooses to index twin routes.)
+- **Prefer streaming over periodic batches:** When the stack supports event-driven webhooks (CMS publish, job/listing create/expire, CI post-deploy), push changed or deleted URLs immediately via streaming IndexNow calls instead of waiting for large scheduled batches. Fall back to batching (≤ **10,000** URLs/request) for bulk syncs.
+- **Canonical URLs only (default):** Submit canonical HTML URLs on creation, update, and **deletion** (after verifying 404/410/301) so IndexNow matches XML sitemaps and clears stale URLs from Bing/Copilot grounding. (Pairing `.md` twins is opt-in only if a project explicitly chooses to index twin routes.)
 - **Concurrency & Backoff:** Implement concurrency protection. Honor the `Retry-After` HTTP header if the engine returns a 429 status code.
 - **Response handling:**
   - **200 OK** and **202 Accepted** must both be handled as successful receipts (where 202 means key validation or crawl queuing is pending). Do not treat 202 as a failure.
@@ -691,6 +701,12 @@ Every production page must emit the complete tag set:
   1. Inspect via [OpenGraph.xyz](https://www.opengraph.xyz), [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/), or [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/).
   2. For immediate testing on X/Twitter, append a dummy query parameter (e.g. `https://domain.com/?v=1`) to force a fresh scrape.
 
+### 8.7 Redirects, removals & URL stability
+- **Permanent moves:** Use `301` redirects (never substitute `<link rel="canonical">` for a redirect).
+- **Temporary moves:** Use `302` strictly for very short-term changes (< 2 days).
+- **Permanent deletions:** Return a true `404` (or `410`) status code, remove the URL from XML sitemaps promptly, and notify IndexNow so Bing/Copilot stop citing deleted pages.
+- **Preserve URL stability:** Avoid unnecessary slug/path churn; when restructuring, ship 1-to-1 `301` redirects preserving page intent.
+
 ---
 
 ## 9. Measurement framework
@@ -744,6 +760,10 @@ captured with a custom event:
 See `.ai/examples/nextjs-analytics.ts` for a reference implementation (source
 regex list, `detectAiSource`, `trackAiReferral`, client wiring, and the GA4 admin
 + DebugView checklist).
+
+### 9.4 Bing Webmaster Tools & Copilot visibility (beyond clicks)
+- Verify the site in Bing Webmaster Tools and monitor **impressions, indexing status, and grounding/citation visibility** alongside GSC and GA4.
+- Treat declining clicks separately from declining impressions: content surfaced as Copilot citations or grounding references can drive brand visibility even without a traditional click.
 
 ---
 
@@ -858,6 +878,11 @@ Before calling a project complete, the agent must confirm:
 - [ ] structured data matches visible content.
 - [ ] preview-control policy was reviewed intentionally.
 - [ ] Search Console setup was checked or requested.
+- [ ] Flat hub-and-spoke Entity Graph `@id`s standardized (legal parent `https://viswavardhan.in/#organization` vs studio `https://vijayatechlabs.com/#organization` vs ring-fenced brands) with no cross-vertical footer link wheels (§13.1).
+- [ ] Primary data citation pages use median + p25–p75 + `n >= 5` floor + 40–60 word citation atoms + `Dataset` JSON/CSV `DataDownload` (§13.2).
+- [ ] Programmatic filter pages capped at 2–3 dimensions with hysteresis (`mint >= 5`, hold `1..4`, `0` for `14–30d` → `noindex, follow`) (§13.3).
+- [ ] Closed/sold listings hold 7-day grace state (`200 OK` + 3 similar active items) before `410 Gone` + Signal `delete` (§13.4).
+- [ ] `Accept: text/markdown` negotiation parses `q`-values strictly (ignores `*/*`) and emits `Vary: Accept` on both HTML and Markdown (§13.5).
 
 ### Broader AEO
 - [ ] llms.txt created or intentionally skipped.
@@ -886,3 +911,39 @@ Before calling a project complete, the agent must confirm:
 - [ ] .ai/docs/AEO-CHANGES.md added/updated.
 
 This checklist is mandatory for every VijayaTech Labs project.
+
+---
+
+## 13. Ecosystem Execution Standards (v1.10.0)
+
+### 13.1 Flat Hub-and-Spoke Entity Graph & Anti-Link-Wheel Rule
+- Express corporate ownership in JSON-LD using stable `@id` URIs, never sitewide cross-vertical footer link wheels.
+- Canonical hierarchy:
+  - Legal parent: `https://viswavardhan.in/#organization` (**ViswaVardhan Vyapara OPC Private Limited**).
+  - Ventures operated directly under the parent (each setting `parentOrganization: { "@id": "https://viswavardhan.in/#organization", ... }`): `https://vijayatechlabs.com/#organization` (services studio + `creator` of OpenStart/Glint/Signal), `https://panihq.com/#organization`, `https://atharva.app/#organization`, etc.
+  - Ring-fenced / regulated brands (e.g., `https://shrikarealty.in/#organization`) keep separate trust anchors (e.g., AP RERA registration, `@shrikarealty`) unless legal/compliance policy authorizes linking.
+- Anchor `sameAs` on third-party authorities (GitHub, npm, LinkedIn, X, ChatGPT Business, official registries). Keep visible footer links limited to concise parent attribution rather than sideways links across unrelated consumer sites.
+
+### 13.2 Primary Data Citation Hubs
+- Publish auto-refreshed numeric benchmark pages with clean SSR HTML `<table>`s and a 40–60 word factual citation atom `<p>` directly beneath each `<h2>`.
+- Always publish **median, p25–p75 interquartile range, sample size `n`, and UTC `updatedAt`**. Hide numeric aggregates whenever `n < 5` to prevent single-listing distortion.
+- Emit `Dataset` JSON-LD with downloadable JSON/CSV `DataDownload` distributions.
+- Keep benchmark pages (`/market/*`, `/price-trends/*`, `/market-rates/*`) intent-separated from transactional inventory filter pages.
+
+### 13.3 Hysteresis-Gated Programmatic Pages
+- Cap canonical indexable filter pages to **2–3 dimensions max** (e.g., `category × country`, `city × make`).
+- Use two-threshold hysteresis (never a single oscillating threshold):
+  - **Mint:** Add to sitemap (`index, follow`) only when live active inventory **`>= 5`**.
+  - **Hold:** Keep already-indexed pages `index, follow` across **`1..4`** listings.
+  - **Decay:** Flip to `noindex, follow` and remove from sitemap only after **`0` listings for 14–30 consecutive days**.
+
+### 13.4 Closed / Sold 7-Day Grace Lifecycle
+- **Days 0–7:** Keep URL at HTTP `200 OK` with explicit `Closed` / `Sold` status + **3 similar active items**. Remove active `JobPosting` schema on closed jobs; emit `Offer.availability = https://schema.org/SoldOut` on sold cars/properties. Push Signal `upsert` (`priority: 'high'`) so engines re-fetch and drop active rich results immediately.
+- **After Day 7:** Return HTTP **`410 Gone`** (`X-Robots-Tag: noindex, nofollow`) and push Signal `action: 'delete'` (Signal's tombstone + retry queue handles lagging edge/ISR caches).
+
+### 13.5 Signal Integration & Edge `Accept: text/markdown` Negotiation
+- Always run framework cache revalidation (`revalidatePath` / purge) **before** calling Signal `POST /hook/:siteId/stream`.
+- Restrict Google Indexing API fan-out strictly to `job_posting` / `broadcast_event` sites (200/day PT shared quota; never blogs/general listings).
+- Ship bot telemetry non-blockingly in batches to `POST /hook/telemetry/bots` (`X-Webhook-Secret`), splitting `index_crawler` vs `live_citation_fetcher` and verifying IPs via official CIDR feeds or Cloudflare `verifiedBot`.
+- Negotiate `Accept: text/markdown` **only** when `text/markdown` is explicitly requested with `q > 0` and strictly higher `q` than `text/html` (never on `*/*`). Always emit **`Vary: Accept`** on **both** HTML and Markdown responses to prevent CDN cache poisoning.
+- Copy-ready templates live in `.ai/framework/aeo/templates/`.
