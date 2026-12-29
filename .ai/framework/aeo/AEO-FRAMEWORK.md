@@ -85,10 +85,11 @@ Priority commercial URLs (pricing, product, service, primary CTA pages) should:
 
 1. **Answer first** — the core promise / answer in the first ~100 words of visible text (not only in a hero image).
 2. **One clear H1** that matches the decision the page supports.
-3. **Proof** — original data, product truth, customers, or how-to steps (not generic AI filler).
-4. **FAQ only if visible** — `FAQPage` JSON-LD only for Q&A rendered on the page; prefer a dedicated `/faq` when the list is long (§7.5).
-5. **Comparison tables** where buyers compare options (B2B) — keep claims truthful.
-6. Prefer real routes over `/#anchors` for trust content that should be cited.
+3. **First-hand proof** — real product screenshots, reproducible benchmarks, original data, or verifiable operational evidence (never generic AI filler).
+4. **Author / practitioner attribution** — priority commercial, technical, editorial, comparison, and alternative pages must name the person who built, tested, wrote, or maintains the content. Match any visible bio and `Person` markup to this person.
+5. **FAQ only if visible** — `FAQPage` JSON-LD only for Q&A rendered on the page; prefer a dedicated `/faq` when the list is long (§7.5).
+6. **Comparison & alternative blueprints** — where buyers compare options, start from the lean templates in `.ai/framework/templates/pages/` (`comparison.TEMPLATE.md`, `alternative.TEMPLATE.md`) and keep all competitor claims truthful and dated.
+7. Prefer real routes over `/#anchors` for trust content that should be cited.
 
 Eligibility for AI answers still depends on quality and third-party signals — this pattern only improves **structure and fetchability**.
 
@@ -374,8 +375,43 @@ The agent must enforce these non-negotiable sitemap invariants:
 - **Path-scoped multi-silo splits:** When splitting by market or surface (e.g., Global vs. regional, landing pages vs. blogs), place each leaf `<urlset>` inside its URL prefix where supported (e.g., `/sitemap-global.xml`, `/in/sitemap.xml`, `/blog/sitemap.xml`, `/in/blog/sitemap.xml`) so URL-prefix Search Console properties can submit them directly.
 - **Truthful `<lastmod>` & HTTP freshness (`ETag`):** Emit accurate `YYYY-MM-DD` `<lastmod>` from content `updatedAt ?? publishedAt` or explicit per-route dates (shallow-clone safe — avoid `git log` on CI shallow clones and avoid stamping unchanged static pages with build date every deploy). Omit `<lastmod>` on independently deployed child sitemaps inside root `sitemap.xml`. Preserve `ETag` / `Last-Modified` HTTP validation headers on public HTML responses so crawlers detect updates cleanly.
 - **Crawl-waste & parameter control:** Consolidate duplicate/parameterized URLs via canonicals and parameter rules, and promptly remove deleted or redirected URLs from sitemaps.
-- **Automated build gate:** Prefer a `postbuild` sitemap verifier that fails builds on nested `<sitemapindex>`, `.md` URLs in XML sitemaps, missing `<lastmod>`, duplicates, or pagination/tag leakage. See `.ai/examples/verify-sitemaps.mjs` for a zero-dependency Node reference script.
+- **Automated build gate:** Check XML after the build. Reject nested indexes, Markdown twins, duplicate URLs, missing or malformed `<lastmod>` values, pagination and tag archives. Check static HTML where available.
 - Consider image/video sitemap support when relevant.
+
+#### Install or update the postbuild verifier
+
+Use Node.js 20 or later. The verifier has no dependencies outside Node.js.
+`sync.sh` mirrors the page templates. It leaves `.ai/examples/` and your project's `scripts/` unchanged.
+
+1. Use a local checkout of [OpenStart](https://github.com/vijayatechlabs/openstart) at the same revision used for sync. Set `OPENSTART` to that checkout's absolute path.
+2. For a new install, run these commands from the consumer project root.
+
+   ```sh
+   mkdir -p scripts
+   if [ -e scripts/verify-sitemaps.mjs ] || [ -L scripts/verify-sitemaps.mjs ]; then
+     echo "Existing verifier. Review the upgrade diff."
+   else
+     cp "$OPENSTART/.ai/examples/verify-sitemaps.mjs" scripts/verify-sitemaps.mjs
+   fi
+   ```
+
+3. For an update, run `diff -u scripts/verify-sitemaps.mjs "$OPENSTART/.ai/examples/verify-sitemaps.mjs"`. Review the differences and merge the changes. Preserve local edits.
+4. Run `node scripts/verify-sitemaps.mjs dist` after the build. Replace `dist` with the output directory. Choose the options below.
+
+| Build | Options | Required result |
+|---|---|---|
+| Static site | `--check-reachability` | Require every local sitemap URL to have HTML and a link path from `/` or the specified `--entry=/,/hub/`. |
+| Static site without a link check | `--check-html` | Require at least one local sitemap URL and HTML for every listed URL. |
+| Mixed site | No flags, or `--priority-path=/pricing/,/compare/` | Check available HTML and report the skipped count. The optional crawl requires the entry files and all named targets. |
+| Server-rendered site (SSR) | No flags | Check XML. If HTML is absent, report skipped pages. Use a preview or live crawl for rendered routes. |
+| XML-only migration | `--skip-html` | Retain the earlier XML-only behavior. Do not combine this option with HTML or crawl options. |
+
+**Upgrade impact.** The default command can now fail on existing static pages.
+Reject missing, empty or duplicate document titles and listed pages with `noindex` or meta refresh.
+Exclude these nonindexable pages from title comparisons. Remove them from the sitemap.
+Explicit checks fail when required files are missing, including on SSR builds.
+For mixed builds, crawl the remaining rendered routes in preview or production.
+The verifier reads static markup only. Check HTTP redirects, response headers and JavaScript navigation separately.
 
 Example valid 1-level split (`sitemap.xml` → leaf `<urlset>`):
 ```xml
@@ -874,6 +910,9 @@ Before calling a project complete, the agent must confirm:
 - [ ] canonical logic is correct.
 - [ ] visible main content is accessible as text.
 - [ ] on filtered listing pages (query-param or path-segment), the visible H1 and answer-first intro match the per-filter metadata, not a generic title (see §7.1).
+- [ ] Priority commercial and technical pages include real screenshots, reproducible benchmarks, original data, or verifiable operational evidence (§2.4).
+- [ ] Priority commercial, technical, editorial, comparison, and alternative pages name a real author or practitioner (§2.4).
+- [ ] Install or update `verify-sitemaps.mjs` separately from sync (§8.2). Check XML, static titles, indexability and priority links. Verify SSR routes in preview or production.
 - [ ] page experience issues on key pages were reviewed.
 - [ ] structured data matches visible content.
 - [ ] preview-control policy was reviewed intentionally.
@@ -902,7 +941,7 @@ Before calling a project complete, the agent must confirm:
   - [ ] URL delta uses durable cursor (adds + updates + deletes); no auto full historic on first enable.
   - [ ] 200/202 treated as receipt; 429 backoff; batches ≤ 10_000; canonical HTML URLs only by default.
 - [ ] answer-first improvements proposed.
-- [ ] FAQ/comparison structure proposed where helpful.
+- [ ] FAQ/comparison/alternative structure proposed where helpful (`.ai/framework/templates/pages/`).
 
 ### Measurement
 - [ ] GA4 presence checked.

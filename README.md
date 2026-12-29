@@ -114,13 +114,14 @@ Your `src/`, `apps/`, `packages/`, etc. live at the root alongside them.
 │   │   ├── ONBOARD.md            ← the adopt/scaffold/update flow (all agents)
 │   │   ├── sync.sh               ← installer/updater (mechanical half of /onboard)
 │   │   ├── DOC-RULES.md          ← which doc to write where
-│   │   ├── templates/            ← optional agent stubs (stubs/*) + CI adapter contracts
+│   │   ├── templates/            ← agent stubs, CI adapters and commercial page templates
 │   │   └── aeo/                  ← AEO/SEO framework, prompts, checklist
 │   ├── docs/                   ← per-project living docs (filled during onboarding)
 │   │   ├── PROJECT-CONTEXT · STACK · GOALS · CURRENT-STATUS · TASKS · NEXT-ACTIONS
 │   │   ├── CHANGELOG · DECISIONS · RISKS · STAKEHOLDERS · AEO-CHANGES · DATA-LOG
 │   │   └── data/                ← datasets / exports / research dumps
 │   └── examples/               ← a worked sample (delete in your own project)
+├── test/                     ← OpenStart regression tests
 └── (your code: src/ | apps/ | packages/ | …)
 ```
 
@@ -134,11 +135,18 @@ bash .ai/framework/sync.sh                                      # latest
 bash .ai/framework/sync.sh --extra-stubs=grok,cursor,copilot    # opt-in extra stubs (or =all)
 FRAMEWORK_REF=v1.9.0 bash .ai/framework/sync.sh                 # pin to a release
 ```
-It updates only the **reusable standard** (`.ai/framework/`, `.claude/commands/`,
-`.claude/skills/`, the agent stubs) and **never touches** your `.ai/docs/`,
-`.ai/examples/`, `.claude/settings*.json`, or your code. Review `git diff`, commit.
+Sync updates the reusable standard and creates missing project documents.
+It preserves existing project documents, `.ai/examples/`, local Claude settings and your code.
+Review `git diff` before you commit.
+
+**Sitemap verification.** Install or update the [standalone verifier](.ai/framework/aeo/AEO-FRAMEWORK.md#install-or-update-the-postbuild-verifier)
+separately. It uses Node.js 20 or later without additional packages.
+The default command checks available static HTML. Use `--skip-html` to retain XML-only checks during migration.
 
 ## Contributing
+
+Run `node --test` from the OpenStart root to check the standalone sitemap verifier.
+When using the GitHub template, remove the example test or update its script path before deleting `.ai/examples/`.
 
 OpenStart is intentionally opinionated and lean. Issues and PRs are welcome —
 please keep changes framework-agnostic and favor folding into existing files over

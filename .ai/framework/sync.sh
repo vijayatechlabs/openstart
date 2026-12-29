@@ -136,29 +136,36 @@ warn_if_ignored() {
 
 sync_stub() { # sync_stub <src> <dest> <create_reason> <required: 1|0>
   local src="$1" dest="$2" reason="$3" required="$4"
-  [ -e "$src" ] || return 0
-  if [ ! -e "$dest" ]; then
+  local baseline=".ai/stub-versions/${dest##*/}.hash"
+  [ -f "$src" ] || return 0
+  if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
     [ "$required" = "1" ] || return 0
     act CREATE "$dest" "$reason"
-    if [ $DRY -eq 0 ]; then
-      mkdir -p "$(dirname "$dest")"
-      cp "$src" "$dest"
-    fi
-    warn_if_ignored "$dest"
-  elif grep -q "$STUB_MARKER" "$dest" 2>/dev/null; then
-    act UPDATE "$dest" "already an OpenStart stub"
-    if [ $DRY -eq 0 ]; then
-      cp "$src" "$dest"
-    fi
-    warn_if_ignored "$dest"
+  elif [ -f "$dest" ] && [ ! -L "$dest" ] && cmp -s "$src" "$dest"; then
+    act SKIP "$dest" "matches the current template"
+  elif [ -f "$dest" ] && [ ! -L "$dest" ] && [ -f "$baseline" ] &&
+       [ "$(git hash-object --no-filters "$dest")" = "$(cat "$baseline")" ]; then
+    act UPDATE "$dest" "matches the last installed template"
   else
-    [ "$required" = "1" ] || return 0
-    act CONFLICT "$dest" "has custom content → NOT overwritten"
-    if [ $DRY -eq 0 ]; then
+    # A guide reference can also appear in custom instructions.
+    if [ "$required" = "0" ] && ! grep -Fq "$STUB_MARKER" "$dest" 2>/dev/null; then
+      return 0
+    fi
+    act CONFLICT "$dest" "custom or unverified content preserved"
+    if [ "$DRY" -eq 0 ] && [ ! -e "$dest.openstart" ] && [ ! -L "$dest.openstart" ]; then
       cp "$src" "$dest.openstart"
     fi
     CONFLICTS=1
+    return 0
   fi
+  if [ "$DRY" -eq 0 ]; then
+    mkdir -p "$(dirname "$dest")" "$(dirname "$baseline")"
+    if ! cmp -s "$src" "$dest"; then
+      cp "$src" "$dest"
+    fi
+    git hash-object --no-filters "$src" > "$baseline"
+  fi
+  warn_if_ignored "$dest"
 }
 
 # ---- Fetch the framework at REF into a temp dir ------------------------------
@@ -217,7 +224,7 @@ if [ "$WANT_GROK" -eq 1 ] || [ "$WANT_CURSOR" -eq 1 ] || [ "$WANT_COPILOT" -eq 1
   HAS_OPT_STUB=1
 else
   for existing in "GROK.md" ".cursor/rules/openstart.mdc" ".github/copilot-instructions.md"; do
-    if [ -e "$existing" ] && grep -q "$STUB_MARKER" "$existing" 2>/dev/null; then
+    if [ -e "$existing" ] && grep -Fq "$STUB_MARKER" "$existing" 2>/dev/null; then
       HAS_OPT_STUB=1
       break
     fi
@@ -249,7 +256,7 @@ else
   if [ "${CONFLICTS:-0}" = "1" ]; then
     say ""
     say "⚠  RECONCILE: a stub with custom content was kept. Its OpenStart version is"
-    say "   saved alongside as *.openstart. Fold the custom instructions into"
+    say "   available as *.openstart. Existing sidecars are preserved. Fold the custom instructions into"
     say "   .ai/docs/PROJECT-CONTEXT.md, then replace the stub. (/onboard does this.)"
   fi
   say ""

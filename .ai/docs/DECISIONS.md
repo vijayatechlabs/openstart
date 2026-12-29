@@ -3,6 +3,29 @@
 Append-only log of decisions with lasting consequences. Newest first. Do not
 rewrite past entries — supersede them with a new dated entry.
 
+## 2026-12-29 — Select static HTML coverage explicitly (v1.11.1)
+
+**Decision**
+
+Check matching static files by default and report missing coverage. Require every local sitemap URL for `--check-html` and `--check-reachability`.
+Allow mixed sites to require selected targets with `--priority-path`. Reserve `--skip-html` for XML-only checks.
+Keep the standalone verifier under consumer control. Document installation and upgrades in the synced AEO standard.
+
+**Reason**
+
+Automatic checks cannot distinguish an SSR route from a missing static file. Explicit checks must fail when their required files are absent.
+Separate upgrades preserve custom scripts. The default command can fail on existing HTML defects.
+
+**Owner** — framework maintainers
+
+**Supersedes** — the automatic skip policy for explicit checks in the commercial page blueprint decision below.
+
+## 2026-12-29 — Place commercial page blueprints under `.ai/framework/templates/pages/` and keep postbuild HTML checks static-only
+**Decision:** Put reusable commercial page blueprints (`comparison.TEMPLATE.md`, `alternative.TEMPLATE.md`) under `.ai/framework/templates/pages/` instead of `.ai/framework/aeo/templates/`, starting with the two highest-ROI formats. Extend `.ai/examples/verify-sitemaps.mjs` with duplicate `<title>` detection and opt-in `--check-reachability` / `--priority-path` checks scoped explicitly to static HTML output (auto-skipping gracefully when a dist dir has no static HTML, as in SSR-only apps).
+**Why:** `.ai/framework/aeo/templates/` already holds Signal runtime/edge integration code; keeping page copy blueprints separate prevents folder drift and ensures `sync.sh` mirrors them cleanly. Starting with two blueprints limits maintenance overhead. Scoping HTML title and reachability checks to static output keeps the verifier zero-dependency and honest about SSR limits.
+**Owner:** framework maintainers
+**Supersedes:** none
+
 ## 2026-12-21 — Opt-in extra agent stubs via `sync.sh` (`AGENTS.md` as shared convention)
 **Decision:** Keep the default root stub set lean at three files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), document explicitly that Cursor and Composer auto-load `AGENTS.md`, and ship optional extra stubs (`GROK.md`, `.cursor/rules/openstart.mdc`, `.github/copilot-instructions.md`) under `.ai/framework/templates/stubs/` installed via `sync.sh --extra-stubs=grok,cursor,copilot|all` (or `OPENSTART_EXTRA_STUBS`). Once installed, future `sync.sh` runs auto-update opted-in OpenStart stubs without requiring the flag again.
 **Why:** Avoids cluttering every consumer repo root with tool-specific files while removing ambiguity for teams using Cursor/Composer, Grok, or Copilot and preserving "one brain, many additive ~6-line stubs" (`#11`).

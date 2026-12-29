@@ -18,10 +18,11 @@ repository itself.
 | Install deps | N/A (zero dependencies) |
 | Dev server | N/A |
 | Build | N/A |
-| Test (shell syntax) | `bash -n .ai/framework/sync.sh .ai/framework/feedback.sh .ai/framework/content.sh .githooks/pre-push` |
+| Test (shell syntax) | `bash -n .ai/framework/sync.sh && bash -n .ai/framework/feedback.sh && bash -n .ai/framework/content.sh && bash -n .githooks/pre-push` |
 | Test (Node ESM example) | `node --check .ai/examples/verify-sitemaps.mjs` |
+| Test (sitemap regression suite) | `node --test` or `node --test test/verify-sitemaps.test.mjs` |
 | Version check (pre-push) | `bash .githooks/pre-push` |
-| Sync dry-run smoke test | `FRAMEWORK_REPO="file://$PWD" bash .ai/framework/sync.sh --dry-run` (run inside a temp dir) |
+| Sync dry-run smoke test | From a temporary project, run `FRAMEWORK_REPO="file://$OPENSTART" bash "$OPENSTART/.ai/framework/sync.sh" --dry-run`. Set `OPENSTART` to the source checkout. Sync reads committed files. |
 | Security scan | `git diff main...HEAD` review for secrets, injection, unsafe shell quoting |
 
 ## Notes

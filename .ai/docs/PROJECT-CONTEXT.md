@@ -29,6 +29,7 @@ Maintained by VijayaTech Labs for internal brands and external consumers. Pairs 
 - Never claim IndexNow/headers cause rankings or training ingestion
 
 ## Important notes
-- Framework version: see `.ai/framework/VERSION` (currently **1.9.0**)
+- Framework version: see [`.ai/framework/VERSION`](../framework/VERSION).
+- AEO §8.2 covers separate verifier installation after sync and XML-only migration with `--skip-html`.
 - Dual-changelog standing rule: product/framework changes go in `.ai/docs/CHANGELOG.md`; AEO/SEO standard changes go in `.ai/docs/AEO-CHANGES.md`
 - Historical plans: `.ai/docs/plans/` (`indexnow.md`, `aeo-uplift.md`, `aeo-p0-visibility.md`)

@@ -3,6 +3,22 @@
 Log of AEO / SEO work performed on this project, per
 `framework/aeo/AEO-FRAMEWORK.md`. Newest first.
 
+## 2026-12-29 — Static verifier review fixes (v1.11.1)
+
+- Updated AEO §2.4, §8.2, §12, the checklist and both commercial page templates. Priority commercial pages require a visible author or practitioner.
+- Added installation and update steps for projects that use `sync.sh`. The project owns its verifier copy.
+- Added strict file coverage, inferred origin validation when `--origin` is omitted, XML entity decoding in `<loc>`, excluded-page errors, document title checks with named/numeric HTML character reference normalization, `<base href>`-aware fragment link resolution, and `<iframe>` fallback exclusion. Default checks report missing HTML. Use `--skip-html` for XML only.
+- Added 29 permanent XML, static, mixed and SSR regression cases. See [the updated plan](plans/aeo-hygiene-and-page-blueprints.md) for verification and limitations.
+
+## 2026-12-29 — First-hand proof gate, comparison/alternative page blueprints & static HTML verifier checks (v1.11.0)
+**What changed:**
+- Added `.ai/framework/templates/pages/comparison.TEMPLATE.md` and `.ai/framework/templates/pages/alternative.TEMPLATE.md`.
+- Updated `.ai/framework/aeo/AEO-CHECKLIST.md` and `.ai/framework/aeo/AEO-FRAMEWORK.md` (§2.4, §8.2, §12) with first-hand proof and real practitioner/author attribution items, blueprint pointers, and postbuild static-only HTML check scope.
+- Extended `.ai/examples/verify-sitemaps.mjs` with duplicate/empty `<title>` detection (ignoring `noindex`/meta-refresh pages) and opt-in `--check-reachability`, `--entry`, and `--priority-path` static crawl checks, plus `--check-html` / `--skip-html` controls.
+- Updated `.ai/examples/README.md`, `.ai/framework/DOC-RULES.md`, and `.ai/docs/plans/aeo-hygiene-and-page-blueprints.md`; bumped `VERSION` to `1.11.0`.
+**Why:** Standardize proof-backed commercial pages and catch duplicate titles or unreachable priority pages before deploy on static builds without adding dependencies or misstating SSR coverage.
+**Verification:** `bash -n` on shell scripts, `node --check` and synthetic static/SSR fixture tests on `verify-sitemaps.mjs`, `sync.sh --dry-run` temp smoke test, and `.githooks/pre-push` version verification.
+
 ## 2026-12-21 — Concrete twin/sitemap examples, serving headers, Astro & verifier references (v1.9.0)
 **What changed:**
 - `AEO-FRAMEWORK.md`: added concrete valid 1-level `<sitemapindex>` + leaf `<urlset>` XML example and `verify-sitemaps.mjs` reference (§8.2); added Astro `<link rel="alternate">` + `/sitemap.md` examples and v1.8.0 supersession note for `openstart#12` / `glint#25` (§8.4.1–§8.4.2); added `Cache-Control` default and robots-middleware isolation rules (§8.4.3); split twin discovery/serving items in §12.

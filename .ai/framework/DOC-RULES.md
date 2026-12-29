@@ -23,7 +23,7 @@ match the row, don't create a new file.
 | Blog/PR content briefs from shipped user-facing features | `.ai/docs/CONTENT-PIPELINE.md` |
 | Design / implementation plans (optional, work-in-progress) | `.ai/docs/plans/` |
 | Agent runtime & tool architecture (Two Lanes standard) | `.ai/framework/AGENT-RUNTIME-STACK.md` |
-| Reusable templates: optional agent stubs + CI adapter contracts (framework) | `.ai/framework/templates/` (`stubs/*`, `github/indexnow.*`, `content-brief.yml`) |
+| Reusable templates: optional agent stubs, CI adapter contracts & commercial page blueprints (framework) | `.ai/framework/templates/` (`stubs/*`, `github/indexnow.*`, `pages/*.TEMPLATE.md`, `content-brief.yml`) |
 
 ## Rules
 

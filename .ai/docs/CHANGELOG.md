@@ -2,6 +2,48 @@
 
 Dated record of features, changes, and fixes. Newest first.
 
+## [1.11.1] — 2026-12-29
+
+### Fixed
+- The static verifier reports missing files for every local sitemap URL in strict mode. Full reachability checks include strict mode.
+- The verifier rejects listed `noindex` and meta refresh pages. It excludes them from title comparisons.
+- The verifier infers the expected origin from the first valid sitemap `<loc>` when `--origin` is omitted, rejecting foreign child sitemaps and foreign page URLs even when their paths match local files.
+- The XML parser decodes XML character references (such as `&amp;`) in `<loc>` before URL parsing and local file resolution.
+- Title comparison normalizes equivalent named and numeric HTML character references (such as `&mdash;` and `—`) and NFC form.
+- The crawler resolves relative and fragment links against each URL or its first `<base href>` before excluding same-page fragments. It ignores SVG titles, `<iframe>` fallback content, inert markup and `data-href`.
+- The AEO standard and checklists require real attribution on priority commercial pages, including comparison and alternative pages.
+
+### Added
+- Dependency-free regression tests (29 cases) in `test/verify-sitemaps.test.mjs`, covering XML invariants, inferred origins, XML/HTML character references, `<base href>` fragment links, `<iframe>` fallback exclusion, static/mixed/SSR modes, and flag conflicts. Run `node --test`.
+- Installation and upgrade instructions in AEO §8.2. Sync leaves the verifier under project control.
+
+### Changed
+- Automatic checks report missing static coverage. Use `--skip-html` for XML-only migration. Explicit checks fail if required HTML is missing, including on SSR builds.
+- Updated the AEO plan and `.ai/framework/VERSION` to `1.11.1`.
+
+### Review
+- Reviewed the combined local changes against the AEO plan. Resolved all five follow-up verifier findings (mixed origins, XML escapes, named title entities, `<base href>` fragment links, and `<iframe>` fallback content) with permanent regression tests. — 2026-12-29
+
+## [1.11.0] — 2026-12-29
+
+### Added
+- **Commercial page blueprints (`.ai/framework/templates/pages/`):** Added lean, answer-first templates for `comparison.TEMPLATE.md` (`X vs Y`) and `alternative.TEMPLATE.md` (`Alternative to X`), separated from `.ai/framework/aeo/templates/` (which holds Signal integration code). — 2026-12-29
+- **First-hand proof & practitioner attribution gate (`AEO-CHECKLIST.md`, `AEO-FRAMEWORK.md` §2.4 & §12):** Added explicit checklist requirements for real product screenshots/benchmarks/operational evidence and real author/practitioner attribution on priority commercial and technical pages. — 2026-12-29
+- **Postbuild static HTML title & reachability checks (`.ai/examples/verify-sitemaps.mjs`):** Added duplicate/empty `<title>` detection (runs automatically when matching static HTML exists in `dist`, or enforce/skip via `--check-html` / `--skip-html`) and opt-in static reachability/orphan checks (`--check-reachability`, `--entry=...`, `--priority-path=...`), with explicit static-only SSR limitation documentation. — 2026-12-29
+- **Implementation plan:** Added `.ai/docs/plans/aeo-hygiene-and-page-blueprints.md`. — 2026-12-29
+
+### Changed
+- Updated `.ai/framework/DOC-RULES.md` and `.ai/examples/README.md` to register `.ai/framework/templates/pages/` and document the expanded `verify-sitemaps.mjs` flags and static-only scope. — 2026-12-29
+- `.ai/framework/VERSION`: bumped to `1.11.0`. — 2026-12-29
+
+### Review
+- Reviewed the AEO plan against six smoke tests and 11 XML regression cases. Additional tests exposed gaps in static HTML verification. — 2026-12-29
+
+## [1.10.1] — 2026-12-26
+
+### Fixed
+- Sync checks the last installed template before replacing agent instructions. It preserves custom files, symlinks and existing conflict copies.
+
 ## [1.10.0] — 2026-12-25
 
 ### Added

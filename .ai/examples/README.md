@@ -91,13 +91,76 @@ static-host `_headers` / Cloudflare Pages `_middleware.ts` examples for
 prerendered builds (AEO-FRAMEWORK §8.4.1–§8.4.3). For **Glint blogs**, use
 Glint's built-in twin runtime (`vijayatechlabs/glint` `docs/AEO.md`).
 
-## `verify-sitemaps.mjs` (reference script)
+## `verify-sitemaps.mjs` (postbuild verifier)
 
-Zero-dependency Node `postbuild` verifier enforcing AEO-FRAMEWORK §8.2 XML
-sitemap invariants: strictly 1 index level (zero nested `<sitemapindex>`),
-canonical HTML URLs only (zero `.md` twins), zero duplicate `<loc>`, valid
-`<lastmod>`, and zero pagination/tag archive leakage. Copy into
-`scripts/verify-sitemaps.mjs` and hook into `"postbuild"`.
+Use Node.js 20 or later. The verifier and its tests use only built-in Node.js modules.
+
+### Install and update
+
+`sync.sh` leaves `.ai/examples/` and `scripts/` unchanged. Set `OPENSTART` to the
+absolute path of the OpenStart checkout you used for sync. Use the same revision.
+Run these commands in the consumer project for a new installation.
+
+```sh
+mkdir -p scripts
+if [ -e scripts/verify-sitemaps.mjs ] || [ -L scripts/verify-sitemaps.mjs ]; then
+  echo "Existing verifier. Review the upgrade diff."
+else
+  cp "$OPENSTART/.ai/examples/verify-sitemaps.mjs" scripts/verify-sitemaps.mjs
+fi
+node scripts/verify-sitemaps.mjs --help
+```
+
+For upgrades, compare the two scripts. Review the differences and merge the changes
+into your project copy. Preserve local customizations.
+
+```sh
+diff -u scripts/verify-sitemaps.mjs "$OPENSTART/.ai/examples/verify-sitemaps.mjs"
+```
+
+Add the command to your existing postbuild step. Substitute your output directory for `dist`.
+For a fully static site, merge this example into `package.json`.
+
+```json
+{
+  "scripts": {
+    "postbuild": "node scripts/verify-sitemaps.mjs dist --check-reachability"
+  }
+}
+```
+
+### Select the checks
+
+All modes check XML for nested indexes, Markdown twins, duplicate URLs, missing or malformed
+`<lastmod>` values, pagination and tag archives. See [AEO §8.2](../framework/aeo/AEO-FRAMEWORK.md#82-sitemap-standard).
+
+| Option | Behavior |
+|---|---|
+| Default | Check matching static files. Report the number of URLs without HTML. |
+| `--check-html` | Require at least one canonical URL and a static file for every URL in local sitemaps. |
+| `--check-reachability` | Apply `--check-html` and require all listed pages to be reachable from the entry pages. |
+| `--priority-path=/pricing/,/compare/` | Crawl only to verify the named targets unless you also request full coverage. Require entry files and reachable, indexable target files. |
+| `--entry=/,/hub/` | Set one or more starting paths for a crawl. The default is `/`. |
+| `--skip-html` | Use the original XML-only behavior. Do not combine with HTML or crawl options. |
+| `--origin=https://example.com` | Check the origin of sitemap and page URLs. Without this option the crawler uses the first page origin. |
+| `--allow-missing-prefix=/blog/` | Permit an absent child sitemap under an external mount. This option does not exempt pages in local sitemaps. |
+
+**Migration.** The default command can now fail on existing static builds.
+It rejects missing, empty or duplicate document titles. It also rejects listed
+`noindex` and meta refresh pages and excludes them from title comparisons.
+Use `--skip-html` for XML-only checks during migration.
+
+**Static coverage.** The crawler follows same-origin `<a href>` links from the
+actual page URL or the first `<base href>`. It reads generated HTML and ignores
+script content, templates, SVG titles and `data-href`. It does not run JavaScript
+or fetch HTTP headers. Use a preview or live crawl for SSR routes, HTTP redirects
+and mixed-build URLs without files. Explicit checks fail if required HTML is absent.
+
+### Run the permanent tests
+
+From the OpenStart root, run `node --test` or `node --test test/verify-sitemaps.test.mjs`.
+The suite creates temporary static and SSR fixtures, runs the CLI and checks the
+exit status and diagnostics. The consumer needs only the verifier file.
 
 ## `nextjs-seo.ts` extras
 
@@ -107,5 +170,5 @@ marketing pages (not a substitute for a Glint blog collection), and
 
 ---
 
-Delete this folder in your own project — it ships only as a reference in the
-template.
+After copying the examples you need, you can remove this folder from your project.
+If you used the GitHub template, also remove the example test or point it at your installed script.

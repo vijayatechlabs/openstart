@@ -15,10 +15,13 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
 - [ ] Googlebot and Bingbot are not accidentally blocked (§8.1).
 - [ ] Public pages have no accidental `NOARCHIVE`, `NOCACHE`, or blanket `NOSNIPPET` directives (blocks/degrades Copilot grounding; prefer `data-snippet` when controlling excerpts — §8.1).
 - [ ] sitemap.xml exists, is strictly 1 index level deep (zero nested `<sitemapindex>`), lists canonical HTML URLs only (zero `.md` twins, pagination, thin `/tag/*`, or drafts), omits deleted/redirected URLs, and emits truthful `<lastmod>` + preserves `ETag`/`Last-Modified` headers (§8.2).
-- [ ] postbuild sitemap invariant check wired to prevent regressions where supported (§8.2).
+- [ ] Install or update `verify-sitemaps.mjs` separately from `sync.sh` (§8.2). Run XML checks after the build.
+- [ ] Check static titles, indexability and priority links. Use `--check-reachability` for full static coverage. Verify SSR routes in preview or production (§8.2).
 - [ ] canonical logic is correct; permanent moves use `301` (`302` only < 2 days), and permanent deletions return true `404`/`410` (§8.7).
 - [ ] visible main content is accessible as text.
 - [ ] Money pages: answer-first intro (~100 words) — §2.4
+- [ ] Priority commercial and technical pages include real screenshots, reproducible benchmarks, original data, or verifiable operational evidence (§2.4).
+- [ ] Priority commercial, technical, editorial, comparison, and alternative pages name a real author or practitioner. Match any visible bio and `Person` markup (§2.4).
 - [ ] on filtered listing pages (query-param or path-segment), the visible H1 and answer-first intro match the per-filter metadata (not a generic title).
 - [ ] page experience issues on key pages were reviewed.
 - [ ] structured data matches visible content; Organization sameAs when real
@@ -53,7 +56,7 @@ Paired repos: implement site AEO here; blog AEO via Glint; keep content handoff 
   - [ ] Delta uses durable cursor or streaming webhook (adds + updates + deletes); no auto full historic on first enable (§8.5.4).
   - [ ] 200/202 as receipt; 429 backoff; prefer streaming over periodic batches (batches ≤ 10,000); host-matched canonical HTML URLs only by default.
 - [ ] answer-first improvements proposed.
-- [ ] FAQ/comparison structure proposed where helpful.
+- [ ] FAQ/comparison/alternative structure proposed where helpful (lean blueprints in `.ai/framework/templates/pages/`).
 
 ## Measurement
 - [ ] GA4 presence checked.
